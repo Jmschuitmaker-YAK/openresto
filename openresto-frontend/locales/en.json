@@ -2287,6 +2287,7 @@
           "uncertain": "Uncertain — check paper"
         },
         "kind": {
+          "takeaway": "Takeaway order",
           "created": "New booking",
           "cancelled": "Cancelled",
           "changed": "Changed",

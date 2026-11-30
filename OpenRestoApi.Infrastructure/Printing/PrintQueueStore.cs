@@ -11,10 +11,10 @@ namespace OpenRestoApi.Infrastructure.Printing;
 public sealed partial class PrintQueueStore(SqliteConnection connection)
 {
     public sealed record Registration(string AgentId, string Token);
-    public sealed record Claim(string Id, string Lease, string Printer, string Text);
+    public sealed record Claim(string Id, string Lease, string Printer, string Text, long? ExpiresAt = null);
     public sealed record ClaimResult(bool Authorized, Claim? Job);
     public sealed record AgentStatus(string AgentId, string Printer, string Locale, bool Enabled, long? LastSeen);
-    public sealed record JobStatus(string Id, string AgentId, string Kind, string Status, int Attempts, string? Reason, long CreatedAt, string BookingRef, bool CanReprint);
+    public sealed record JobStatus(string Id, string AgentId, string Kind, string Status, int Attempts, string? Reason, long CreatedAt, string BookingRef, bool CanReprint, string DocumentType = "reservation");
 
     [GeneratedRegex("^[A-Za-z0-9_-]{1,64}$", RegexOptions.CultureInvariant)]
     private static partial Regex AliasPattern();
@@ -105,7 +105,7 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
     {
         using SqliteCommand cmd = Command(tx, """
             UPDATE PrintJobs SET Status='uncertain', Reason='agent_revoked', CompletedAt=$now,
-                CustomerName='', SpecialRequests='', LeaseUntil=NULL
+                CustomerName='', SpecialRequests='', PrintText=NULL, LeaseUntil=NULL
             WHERE RestaurantId=$id AND Status IN ('queued','leased')
               AND AgentId IN (SELECT Id FROM PrintAgents WHERE RestaurantId=$id AND Active=1)
             """, ("$id", restaurantId), ("$now", Now));
@@ -152,7 +152,7 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
             FROM PrintJobs j JOIN PrintAgents a ON a.RestaurantId=j.RestaurantId
             JOIN Restaurants r ON r.Id=a.RestaurantId
             JOIN Bookings b ON b.RestaurantId=j.RestaurantId AND b.BookingRef=j.BookingRef
-            WHERE j.Id=$old AND j.RestaurantId=$restaurant AND j.Status IN ('sent','uncertain')
+            WHERE j.Id=$old AND j.RestaurantId=$restaurant AND j.DocumentType='reservation' AND j.Status IN ('sent','uncertain')
                 AND j.Kind<>'test' AND a.Active=1 AND r.IsArchived=0
                 AND NOT EXISTS (SELECT 1 FROM PrintJobs p WHERE p.ReprintOf=j.Id AND p.Status IN ('queued','leased'))
             LIMIT 1
@@ -195,9 +195,9 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         using SqliteTransaction tx = connection.BeginTransaction(deferred: true);
         using SqliteCommand cmd = Command(tx, """
             SELECT j.Id,j.AgentId,j.Kind,j.Status,j.Attempts,j.Reason,j.CreatedAt,j.BookingRef,
-                (j.Status IN ('sent','uncertain') AND j.Kind<>'test' AND EXISTS (
+                (j.Status IN ('sent','uncertain') AND j.DocumentType='reservation' AND j.Kind<>'test' AND EXISTS (
                     SELECT 1 FROM Bookings b WHERE b.RestaurantId=j.RestaurantId AND b.BookingRef=j.BookingRef)),
-                j.Sequence
+                j.Sequence,j.DocumentType
             FROM PrintJobs j WHERE j.RestaurantId=$id AND ($before IS NULL OR j.Sequence<$before)
                 AND ($problems=0 OR j.Status='uncertain' OR (j.Status IN ('queued','leased') AND j.Reason IS NOT NULL))
             ORDER BY j.Sequence DESC LIMIT $limit
@@ -208,7 +208,7 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         while (r.Read())
         {
             if (jobs.Count == limit) return new JobPage(jobs, last);
-            jobs.Add(new JobStatus(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),r.GetInt32(4),r.IsDBNull(5) ? null : r.GetString(5),r.GetInt64(6),r.GetString(7),r.GetBoolean(8)));
+            jobs.Add(new JobStatus(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),r.GetInt32(4),r.IsDBNull(5) ? null : r.GetString(5),r.GetInt64(6),r.GetString(7),r.GetBoolean(8),r.GetString(10)));
             last = r.GetInt64(9);
         }
         return new JobPage(jobs, null);
@@ -222,15 +222,14 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         long now = Now;
         using (SqliteCommand expire = Command(tx, """
             UPDATE PrintJobs SET Status='uncertain', Reason='expired', CompletedAt=$now,
-                CustomerName='', SpecialRequests='', LeaseUntil=NULL
-            WHERE Status IN ('queued','leased') AND CreatedAt<$cutoff
-                AND (Status='queued' OR LeaseUntil<=$now)
+                CustomerName='', SpecialRequests='', PrintText=NULL, LeaseUntil=NULL
+            WHERE Status IN ('queued','leased') AND ((DocumentType='reservation' AND CreatedAt<$cutoff AND (Status='queued' OR LeaseUntil<=$now)) OR (DocumentType='takeaway' AND ExpiresAt<=$now))
             """, ("$now", now), ("$cutoff", now-7*86400)))
         {
             expire.ExecuteNonQuery();
         }
         using (SqliteCommand delete = Command(tx, """
-            DELETE FROM PrintJobs WHERE Status IN ('sent','uncertain') AND CompletedAt<$cutoff
+            DELETE FROM PrintJobs WHERE DocumentType='reservation' AND Status IN ('sent','uncertain') AND CompletedAt<$cutoff
             """, ("$cutoff", now-30*86400)))
         {
             delete.ExecuteNonQuery();
@@ -262,9 +261,8 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         // Do not silently print very old jobs after a long outage. Retain a visible outcome.
         using (SqliteCommand expire = Command(tx, """
             UPDATE PrintJobs SET Status='uncertain', Reason='expired', CompletedAt=$now,
-                CustomerName='', SpecialRequests='', LeaseUntil=NULL
-            WHERE AgentId=$agent AND Status IN ('queued','leased') AND CreatedAt<$cutoff
-              AND (Status='queued' OR LeaseUntil<=$now)
+                CustomerName='', SpecialRequests='', PrintText=NULL, LeaseUntil=NULL
+            WHERE AgentId=$agent AND Status IN ('queued','leased') AND ((DocumentType='reservation' AND CreatedAt<$cutoff AND (Status='queued' OR LeaseUntil<=$now)) OR (DocumentType='takeaway' AND ExpiresAt<=$now))
             """, ("$now", now), ("$agent", agent), ("$cutoff", now-7*86400)))
         {
             expire.ExecuteNonQuery();
@@ -281,14 +279,14 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
                 ORDER BY CASE WHEN Status='leased' THEN 0 ELSE 1 END, Sequence LIMIT 1
             ) AND ((Status='leased' AND LeaseUntil<=$now) OR (Status='queued' AND AvailableAt<=$now))
             AND NOT EXISTS (SELECT 1 FROM PrintJobs WHERE AgentId=$agent AND Status='leased' AND LeaseUntil>$now)
-            RETURNING Id,Printer,Kind,BookingRef,CustomerName,Seats,BookingDate,Timezone,RestaurantName,Locale,SpecialRequests,ReprintOf
+            RETURNING Id,Printer,Kind,BookingRef,CustomerName,Seats,BookingDate,Timezone,RestaurantName,Locale,SpecialRequests,ReprintOf,DocumentType,PrintText,ExpiresAt
             """, ("$lease", lease), ("$until", now+120), ("$agent", agent), ("$now", now)))
         using (SqliteDataReader r = cmd.ExecuteReader())
         {
             if (r.Read())
             {
                 job = new Claim(r.GetString(0), lease, r.GetString(1),
-                    Receipt(r.GetString(2),r.GetString(3),r.GetString(4),r.GetInt32(5),r.IsDBNull(6) ? null : r.GetString(6),r.GetString(7),r.GetString(8),r.GetString(9),r.GetString(10),!r.IsDBNull(11)));
+                    r.GetString(12)=="takeaway" ? r.GetString(13) : Receipt(r.GetString(2),r.GetString(3),r.GetString(4),r.GetInt32(5),r.IsDBNull(6) ? null : r.GetString(6),r.GetString(7),r.GetString(8),r.GetString(9),r.GetString(10),!r.IsDBNull(11)),r.IsDBNull(14)?null:r.GetInt64(14));
             }
         }
         tx.Commit();
@@ -310,7 +308,7 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         {
             "unknown_printer" or "printer_unreachable" or "printer_deadline_failed" or "journal_write_failed" or
             "interrupted_previous_attempt" or "journal_unreadable" or "invalid_receipt" or
-            "printer_write_interrupted" or "journal_commit_failed" => reason,
+            "printer_write_interrupted" or "journal_commit_failed" or "job_expired" => reason,
             _ => null,
         };
         using SqliteTransaction tx = connection.BeginTransaction(deferred: false);
@@ -326,7 +324,8 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
                 AvailableAt=$now+60, LeaseUntil=NULL, Reason=$reason,
                 CompletedAt=CASE WHEN $status='retry' THEN NULL ELSE $now END,
                 CustomerName=CASE WHEN $status IN ('sent','uncertain') THEN '' ELSE CustomerName END,
-                SpecialRequests=CASE WHEN $status IN ('sent','uncertain') THEN '' ELSE SpecialRequests END
+                SpecialRequests=CASE WHEN $status IN ('sent','uncertain') THEN '' ELSE SpecialRequests END,
+                PrintText=CASE WHEN $status IN ('sent','uncertain') THEN NULL ELSE PrintText END
             WHERE Id=$id AND AgentId=$agent AND Lease=$lease AND Status='leased'
             """, ("$status", status), ("$now", now), ("$reason", reason), ("$id", id), ("$agent", agent), ("$lease", lease));
         bool accepted = cmd.ExecuteNonQuery() == 1;
