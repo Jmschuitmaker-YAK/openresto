@@ -19,7 +19,7 @@ Shared mode/contract: `takeaway-agent-bar-v1`, [producer contract](takeaway-prin
 
 ## Offline evidence
 
-- Python full suite:205 passed, including11 focused agent-mode/client tests.
+- Python full suite:206 passed, including12 focused agent-mode/client tests.
 - JavaScript:105 passed.
 - OpenResto focused server/API/auth/audit/printing/migration regression:136 passed,0 failed. Includes existing reservation tests, producer authorization, concurrent replay, retention, both expiry paths, additive upgrade and shared complete fixture.
 - Go agent14 tests with race detection and go vet passed; fake printer/TLS only, no physical socket. Existing transport/lease/journal tests plus deadline and complete-receipt lost-ACK tests.
@@ -46,3 +46,5 @@ One freshly authorized Kitchen-only owner checkout, automatic ON solely for boun
 Rollback: disable automatic starts, disable server producer and remove new-mode opt-in for future orders; preserve existing new-mode pending/result evidence and print tombstones. Do not retry native orders or restore an old DB over new identities. Roll back source to the recorded starting commits only after resolving in-flight work. Additive columns can remain; migration Down intentionally refuses destructive tombstone removal. Existing reservation binary can be restored only while takeaway producer is disabled and new jobs safely fenced/settled; never leave pending takeaway jobs to an old agent lacking deadline checks. No credentials, journal or reservation data are reset.
 
 **IMPLEMENTED / OFFLINE TESTED — INDEPENDENT REVIEW AND AUTHORIZED PRACTICAL ACCEPTANCE REQUIRED. NOT READY FOR LIVE.**
+
+Final hardening in producer PR: all seven legacy mutating-resume paths reject agent mode; read-only reconciliation retained. GitHub CI caught one TSX formatting line; corrected and all changed frontend/locale files pass repository Prettier3.10.0. Migration safety, OpenAPI drift, Android tests and route manifest also passed in CI; full CI is reported separately on the PR.
