@@ -4,7 +4,7 @@
 
 ## Scope and review
 
-Loyverse start `2c184a8`, branch `feature/automatic-private-orders-issue8`, PR [#12](https://github.com/Jmschuitmaker-YAK/loyverse-online-ordering/pull/12). OpenResto start `8bdf943bcf313ab3fcf3273578c89e93ee2764ee`, branch `feature/takeaway-print-contract`; linked PR recorded in the PR comments. All recent PR12 comments, including the independent A/B acceptance contract, applied. The earlier architecture recommendation remains historical evidence, superseded for implementation status by this report.
+Loyverse start `2c184a8`, branch `feature/automatic-private-orders-issue8`, PR [#12](https://github.com/Jmschuitmaker-YAK/loyverse-online-ordering/pull/12). OpenResto start `8bdf943bcf313ab3fcf3273578c89e93ee2764ee`, branch `feature/takeaway-print-contract`; [OpenResto PR #21](https://github.com/Jmschuitmaker-YAK/openresto/pull/21), implementation `a85ca627`; Loyverse implementation `6c1388a`. All recent PR12 comments, including the independent A/B acceptance contract, applied. The earlier architecture recommendation remains historical evidence, superseded for implementation status by this report.
 
 Shared mode/contract: `takeaway-agent-bar-v1`, [producer contract](takeaway-print-v1.md), identical fictional fixture in both repositories. No parallel order queue, printer service, agent registration or authentication system.
 
