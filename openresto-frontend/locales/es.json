@@ -2287,6 +2287,7 @@
           "uncertain": "Incierto – comprobar ticket"
         },
         "kind": {
+          "takeaway": "Pedido para recoger",
           "created": "Nueva reserva",
           "cancelled": "Cancelada",
           "changed": "Modificada",

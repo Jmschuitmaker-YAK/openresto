@@ -2287,6 +2287,7 @@
           "uncertain": "Unsicher – Bon prüfen"
         },
         "kind": {
+          "takeaway": "Abholbestellung",
           "created": "Neue Reservierung",
           "cancelled": "Storniert",
           "changed": "Geändert",

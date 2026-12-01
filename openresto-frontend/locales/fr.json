@@ -2287,6 +2287,7 @@
           "uncertain": "Incertain – vérifier le ticket"
         },
         "kind": {
+          "takeaway": "Commande à emporter",
           "created": "Nouvelle réservation",
           "cancelled": "Annulée",
           "changed": "Modifiée",

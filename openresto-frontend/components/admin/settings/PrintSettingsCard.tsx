@@ -181,7 +181,9 @@ function PrintSettingsForm() {
     <View key={job.id} style={[styles.tile, { borderColor: colors.border }]}>
       <View style={styles.tileCopy}>
         <ThemedText style={styles.tileTitle}>
-          {t(`admin.settings.printing.kind.${job.kind}`)}
+          {t(
+            `admin.settings.printing.kind.${job.documentType === "takeaway" ? "takeaway" : job.kind}`
+          )}
         </ThemedText>
         <ThemedText style={[styles.tileSub, { color: colors.muted }]}>
           {new Date(job.createdAt * 1000).toLocaleString(i18n.language)}

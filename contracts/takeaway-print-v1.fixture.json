@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "source": "eilanderij-private",
+  "orderId": 901,
+  "nativeReceiptId": "179000001",
+  "table": 63,
+  "createdAt": "2026-11-30T17:00:00+00:00",
+  "verifiedAt": "2026-11-30T17:00:00+00:00",
+  "pickup": "2026-12-01T18:00:00+01:00",
+  "customer": {
+    "name": "ASTRA TEST Voorbeeld",
+    "email": "owner@example.invalid",
+    "phone": "0600000000"
+  },
+  "items": [
+    {
+      "name": "Wisseltaart",
+      "quantity": 2,
+      "baseCents": 425,
+      "modifiers": [
+        {
+          "name": "Stroopwafel",
+          "priceCents": -250
+        },
+        {
+          "name": "Slagroom",
+          "priceCents": 90
+        }
+      ],
+      "note": "Apart verpakken"
+    },
+    {
+      "name": "Pizza",
+      "quantity": 1,
+      "baseCents": 1000,
+      "modifiers": [],
+      "note": "Zonder ui"
+    }
+  ],
+  "totalCents": 1530
+}

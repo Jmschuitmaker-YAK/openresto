@@ -37,6 +37,7 @@ type job struct {
 	Lease string `json:"lease"`
 	Printer string `json:"printer"`
 	Text string `json:"text"`
+	ExpiresAt int64 `json:"expiresAt,omitempty"`
 }
 
 type result struct {
@@ -132,11 +133,19 @@ func (a *agent) saveResult(id string, r result) error {
 	return syncDirectory(a.cfg.StateDir)
 }
 
+func (a *agent) expired(j job) (result,bool) {
+ if j.ExpiresAt<=0 || time.Now().Unix()<j.ExpiresAt { return result{},false }
+ r:=result{Status:"uncertain",Reason:"job_expired"}
+ if err:=a.saveResult(j.ID,r);err!=nil{return result{Status:"uncertain",Reason:"journal_commit_failed"},true}
+ return r,true
+}
+
 func (a *agent) process(ctx context.Context, j job) result {
 	if r, err := a.readResult(j.ID); err == nil { return r
 	} else if !os.IsNotExist(err) {
 		return result{Status:"uncertain", Reason:"journal_unreadable"}
 	}
+	if r,expired:=a.expired(j);expired{return r}
 	p, ok := a.cfg.Printers[j.Printer]
 	if !ok { return result{Status:"retry", Reason:"unknown_printer"} }
 	if j.Text == "" || len(j.Text) > 16384 {
@@ -150,6 +159,7 @@ func (a *agent) process(ctx context.Context, j job) result {
 	if err := conn.SetWriteDeadline(time.Now().Add(10*time.Second)); err != nil {
 		return result{Status:"retry", Reason:"printer_deadline_failed"}
 	}
+	if r,expired:=a.expired(j);expired{return r}
 	if err := a.saveResult(j.ID, result{Status:"sending"}); err != nil {
 		return result{Status:"retry", Reason:"journal_write_failed"}
 	}

@@ -2287,6 +2287,7 @@
           "uncertain": "Onzeker – controleer de bon"
         },
         "kind": {
+          "takeaway": "Afhaalbestelling",
           "created": "Nieuwe reservering",
           "cancelled": "Geannuleerd",
           "changed": "Gewijzigd",

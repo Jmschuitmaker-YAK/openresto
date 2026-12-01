@@ -99,3 +99,40 @@ func TestConfigRequiresHTTPS(t *testing.T){
 	c.Server="https://example.test/path"
 	if err:=validateConfig(c);err==nil||!strings.Contains(err.Error(),"HTTPS"){t.Fatal("accepted path")}
 }
+
+func TestExpiredTakeawayNeverDialsOrWrites(t *testing.T) {
+	conn := &fakeConn{}
+	a, calls := newTestAgent(t, conn)
+	j := job{ID: "takeaway-expired", Printer: "bar", Text: "AFHALEN", ExpiresAt: time.Now().Unix() - 1}
+	for i := 0; i < 2; i++ {
+		r := a.process(context.Background(), j)
+		if r.Status != "uncertain" || r.Reason != "job_expired" {
+			t.Fatalf("%+v", r)
+		}
+	}
+	if *calls != 0 || conn.Len() != 0 {
+		t.Fatal("expired job reached printer")
+	}
+}
+func TestTakeawayExpiryDuringConnectStopsBeforeBytes(t *testing.T) {
+	conn := &fakeConn{}
+	a, _ := newTestAgent(t, conn)
+	j := job{ID: "takeaway-connect-expiry", Printer: "bar", Text: "AFHALEN", ExpiresAt: time.Now().Unix() + 1}
+	a.dial = func(context.Context, string, string) (net.Conn, error) {
+		time.Sleep(1200 * time.Millisecond)
+		return conn, nil
+	}
+	r := a.process(context.Background(), j)
+	if r.Status != "uncertain" || r.Reason != "job_expired" || conn.Len() != 0 {
+		t.Fatalf("%+v bytes=%d", r, conn.Len())
+	}
+}
+
+func TestCompleteTakeawayUsesSameTransportAndNoDuplicateAfterLostAck(t *testing.T) {
+ conn:=&fakeConn{};a,calls:=newTestAgent(t,conn)
+ text:="AFHALEN\nEilanderij\n01-12-2026 18:00\nTafel 63 | WEB #901\nNaam: ASTRA TEST Voorbeeld\nE-mail: owner@example.invalid\nTelefoon: 0600000000\n[ ] 2 x Wisseltaart EUR 5,30\n    Stroopwafel (-EUR 2,50)\n    Slagroom (+EUR 0,90)\n    Opmerking: Apart verpakken\n[ ] 1 x Pizza EUR 10,00\nTOTAAL: EUR 15,30\n[ ] Alles ingepakt"
+ j:=job{ID:"takeaway-complete",Printer:"bar",Text:text,ExpiresAt:time.Now().Unix()+900}
+ for i:=0;i<2;i++{if r:=a.process(context.Background(),j);r.Status!="sent"{t.Fatalf("%+v",r)}}
+ if *calls!=1{t.Fatal("duplicate output after lost ACK")}
+ for _,field:=range []string{"AFHALEN","owner@example.invalid","0600000000","Tafel 63","WEB #901","Stroopwafel","Slagroom","Apart verpakken","EUR 15,30"}{if !strings.Contains(conn.String(),field){t.Fatalf("missing field %s",field)}}
+}

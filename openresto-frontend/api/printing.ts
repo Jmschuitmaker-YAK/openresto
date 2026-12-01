@@ -18,6 +18,7 @@ export interface PrintJobStatus {
   createdAt: number;
   bookingRef: string;
   canReprint: boolean;
+  documentType?: "reservation" | "takeaway";
 }
 
 export interface PrintStatus {
