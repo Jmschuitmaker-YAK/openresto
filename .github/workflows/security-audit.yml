@@ -16,36 +16,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "24"
-      - name: Resolve patched frontend lockfile for review
-        working-directory: openresto-frontend
-        run: |
-          cp package-lock.json /tmp/old-frontend-lock.json
-          npm pkg set 'overrides.cross-spawn=7.1.0' 'overrides.glob@10=14.0.6' 'overrides.glob@13=14.0.6' 'overrides.minimatch@9=11.0.8' 'overrides.minimatch@10=11.0.8' 'overrides.node-forge=1.4.4' 'overrides.terser=5.51.3' 'overrides.ws@7=7.5.14' 'overrides.ws@8=8.23.0'
-          node <<'JS'
-          const fs = require('node:fs');
-          const lock = require('./package-lock.json');
-          for (const [path, pkg] of Object.entries(lock.packages)) {
-            if ((path.endsWith('/glob') && pkg.version === '10.5.0') ||
-                (path.endsWith('/minimatch') && pkg.version === '9.0.9')) {
-              delete lock.packages[path];
-            }
-          }
-          fs.writeFileSync('package-lock.json', JSON.stringify(lock, null, 2) + '\n');
-          JS
-          npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
-          node <<'JS'
-          const fs = require('node:fs');
-          const zlib = require('node:zlib');
-          const old = require('/tmp/old-frontend-lock.json').packages;
-          const { packages } = require('./package-lock.json');
-          const changed = Object.fromEntries(Object.entries(packages).filter(([key, value]) => JSON.stringify(old[key]) !== JSON.stringify(value)));
-          const removed = Object.keys(old).filter(key => !(key in packages));
-          const delta = zlib.gzipSync(JSON.stringify({ changed, removed, order: Object.keys(packages) })).toString('base64');
-          for (const chunk of delta.match(/.{1,1000}/g)) console.log('LOCK_DELTA ' + chunk);
-          JS
       - name: Install verified OSV scanner
         run: ./scripts/install-security-scanner.sh osv
       - name: Scan source dependencies
@@ -118,8 +88,28 @@ jobs:
           set -euo pipefail
           docker run --rm --entrypoint sh audit:frontend -c '! command -v npm && ! command -v npx && ! command -v corepack && ! command -v yarn'
           cid="$(docker run -d -p 127.0.0.1:18081:8081 audit:frontend)"
-          trap 'docker logs "$cid" >&2; docker rm -f "$cid" >/dev/null' EXIT
-          curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18081/ >/dev/null
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          if ! curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18081/ >/dev/null; then
+            docker logs "$cid" >&2
+            exit 1
+          fi
+      - name: Verify the minimal CLI runtime starts
+        if: matrix.image == 'cli'
+        run: docker run --rm audit:cli --help
+      - name: Record runtime and system package versions
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            backend) docker run --rm --entrypoint dotnet audit:backend --list-runtimes ;;
+            frontend|cli) docker run --rm --entrypoint node "audit:$IMAGE" --version ;;
+            nginx) docker run --rm --entrypoint nginx audit:nginx -v ;;
+          esac
+          if [ "$IMAGE" = backend ]; then
+            docker run --rm --entrypoint dpkg-query audit:backend -W
+          else
+            docker run --rm --entrypoint apk "audit:$IMAGE" info -v
+          fi
       - name: Install verified Trivy
         run: ./scripts/install-security-scanner.sh trivy
       - name: Scan candidate image and gate high or critical findings
