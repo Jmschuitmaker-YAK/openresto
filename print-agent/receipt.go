@@ -23,32 +23,7 @@ type receiptLine struct {
 }
 
 var dateLine = regexp.MustCompile(`^[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}$`)
-var weekdayLine = regexp.MustCompile(`^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|MAANDAG|DINSDAG|WOENSDAG|DONDERDAG|VRIJDAG|ZATERDAG|ZONDAG|MONTAG|DIENSTAG|MITTWOCH|DONNERSTAG|FREITAG|SAMSTAG|SONNTAG|LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|DIMANCHE|LUNES|MARTES|MIERCOLES|JUEVES|VIERNES|SABADO|DOMINGO)package main
-
-import (
-	"bytes"
-	"fmt"
-	"html"
-	"io"
-	"regexp"
-	"strings"
-)
-
-// Conservative Font A widths: some models have a narrower printable area.
-// Paper width is a local setting; existing configurations default to 80 mm.
-func columns(p printer) int {
-	if p.PaperWidthMM == 58 { return 30 }
-	return 42
-}
-
-type receiptLine struct {
-	Text string
-	Bold bool
-	Height, Width int
-}
-
-var dateLine = regexp.MustCompile(`^[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}$`)
-)
+var weekdayLine = regexp.MustCompile(`^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|MAANDAG|DINSDAG|WOENSDAG|DONDERDAG|VRIJDAG|ZATERDAG|ZONDAG|MONTAG|DIENSTAG|MITTWOCH|DONNERSTAG|FREITAG|SAMSTAG|SONNTAG|LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|DIMANCHE|LUNES|MARTES|MIERCOLES|JUEVES|VIERNES|SABADO|DOMINGO)$`)
 var guestLine = regexp.MustCompile(`^(Gasten|Guests|Convives|Gaeste|Personas): [0-9]+$`)
 
 func printable(text string) string {
