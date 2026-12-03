@@ -1,7 +1,7 @@
 FROM nginx:1.31.10-alpine
 
 # Install gettext for envsubst and curl for healthchecks
-RUN apk add --no-cache gettext curl
+RUN apk upgrade --no-cache && apk add --no-cache gettext curl
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
