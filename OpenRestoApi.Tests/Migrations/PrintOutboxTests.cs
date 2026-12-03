@@ -83,7 +83,7 @@ public sealed class PrintOutboxTests : IDisposable
     {
         string text = PrintQueueStore.Receipt("created", "TEST1234", "Test Gast", 4,
             "2026-12-03T23:30:00Z", "Europe/Amsterdam", "Test restaurant", locale, "");
-        Assert.Contains($"\\n{weekday}\\n04-12-2026 00:30\\n", text);
+        Assert.Contains($"\n{weekday}\n04-12-2026 00:30\n", text);
     }
 
     [Fact]
