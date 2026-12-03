@@ -133,7 +133,8 @@
       "availableTimesA11y": "Beschikbare tijden",
       "earlierA11y": "Toon eerdere tijden",
       "empty": "Geen beschikbare tijden in deze periode.",
-      "laterA11y": "Toon latere tijden"
+      "laterA11y": "Toon latere tijden",
+      "other": "Anders"
     },
     "result": {
       "cancelActionLabel": "Annuleer deze reservering",
@@ -424,7 +425,8 @@
       "beyond_horizon": "Online reserveren kan maximaal {{days}} dagen vooruit.",
       "too_soon": "Online reserveren moet minimaal {{minutes}} minuten van tevoren.",
       "party_below_online_min": "Online reserveren kan vanaf {{min}} gasten.",
-      "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op."
+      "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op.",
+      "off_slot_interval": "Reserveringen op deze locatie beginnen elke {{minutes}} minuten. Kies een beschikbaar tijdslot."
     },
     "brand": {
       "accent_color_invalid": "Ongeldige hexadecimale accentkleur.",
@@ -2052,8 +2054,6 @@
         "slotIntervalHint": "Tijd tussen de begintijden die gasten kunnen kiezen.",
         "oversizeLabel": "Max. extra zitplaatsen",
         "oversizeHint": "Tafels met meer vrije zitplaatsen dan dit aantal worden niet aangeboden.",
-        "guestsSelectSeatingLabel": "Gasten kiezen zelf een zaal of tafel",
-        "guestsSelectSeatingHint": "Uit: gasten reserveren zonder zaal- of tafelkeuze. Het systeem wijst automatisch een geschikte tafel toe.",
         "guestsChooseLabel": "Gasten kiezen",
         "guestsChooseTable": "Een ruimte en een tafel",
         "guestsChooseSection": "Alleen een ruimte",
@@ -2079,7 +2079,9 @@
         "onlinePartyHint": "Groepen buiten dit bereik wordt gevraagd contact op te nemen.",
         "blockedInvalidHorizon": "Aantal dagen vooruit moet een geheel getal van 0 t/m 365 zijn.",
         "blockedInvalidNotice": "Minimale voorbereidingstijd moet een geheel aantal minuten van 1 t/m 10080 zijn.",
-        "blockedInvalidPartyRange": "Online groepsgrootte moet tussen 1 en 50 liggen, met het minimum eerst."
+        "blockedInvalidPartyRange": "Online groepsgrootte moet tussen 1 en 50 liggen, met het minimum eerst.",
+        "guestsSelectSeatingLabel": "Gasten kiezen zelf een zaal of tafel",
+        "guestsSelectSeatingHint": "Uit: gasten reserveren zonder zaal- of tafelkeuze. Het systeem wijst automatisch een geschikte tafel toe."
       },
       "accountRoute": {
         "title": "Account",
