@@ -24,7 +24,7 @@ public sealed class PrintOutboxTests : IDisposable
 
     private int RestaurantId => _db.Restaurants.Single().Id;
 
-    private Booking AddBooking(string reference = "testref")
+    private Booking AddBooking(string reference = "testref", DateTime? date = null)
     {
         var booking = new Booking
         {
@@ -32,7 +32,7 @@ public sealed class PrintOutboxTests : IDisposable
             BookingRef = reference,
             CustomerName = "Test Gast",
             Seats = 4,
-            Date = new DateTime(2026, 12, 4, 17, 30, 0, DateTimeKind.Utc),
+            Date = date ?? new DateTime(2026, 12, 4, 17, 30, 0, DateTimeKind.Utc),
         };
         _db.Bookings.Add(booking);
         _db.SaveChanges();
@@ -71,6 +71,21 @@ public sealed class PrintOutboxTests : IDisposable
         var next = _store.ClaimNext(registration.Token).Job!;
         Assert.Contains("GEWIJZIGD", next.Text);
         Assert.Contains("Gasten: 5", next.Text);
+    }
+
+    [Theory]
+    [InlineData("nl", "VRIJDAG")]
+    [InlineData("en", "FRIDAY")]
+    [InlineData("de", "FREITAG")]
+    [InlineData("fr", "VENDREDI")]
+    [InlineData("es", "VIERNES")]
+    public void ReceiptWeekdayUsesRestaurantDateAndPrinterLocale(string locale, string weekday)
+    {
+        var registration = _store.Register(RestaurantId, "bar", locale)!;
+        Assert.True(_store.SetEnabled(RestaurantId, true));
+        AddBooking("TEST1234", new DateTime(2026, 12, 3, 23, 30, 0, DateTimeKind.Utc));
+        string text = _store.ClaimNext(registration.Token).Job!.Text;
+        Assert.Contains($"\n{weekday}\n04-12-2026 00:30\n", text);
     }
 
     [Fact]

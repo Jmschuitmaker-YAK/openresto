@@ -23,6 +23,7 @@ type receiptLine struct {
 }
 
 var dateLine = regexp.MustCompile(`^[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}$`)
+var weekdayLine = regexp.MustCompile(`^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|MAANDAG|DINSDAG|WOENSDAG|DONDERDAG|VRIJDAG|ZATERDAG|ZONDAG|MONTAG|DIENSTAG|MITTWOCH|DONNERSTAG|FREITAG|SAMSTAG|SONNTAG|LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|DIMANCHE|LUNES|MARTES|MIERCOLES|JUEVES|VIERNES|SABADO|DOMINGO)$`)
 var guestLine = regexp.MustCompile(`^(Gasten|Guests|Convives|Gaeste|Personas): [0-9]+$`)
 
 func printable(text string) string {
@@ -63,9 +64,10 @@ func layout(text string, p printer) []receiptLine {
 	reprint := len(lines) > 0 && (lines[0] == "HERDRUK" || lines[0] == "REPRINT" || lines[0] == "REIMPRESSION" || lines[0] == "NACHDRUCK" || lines[0] == "REIMPRESION")
 	for i, s := range lines {
 		line := receiptLine{Bold:false, Height:1, Width:1}
+		weekday := i+1 < len(lines) && weekdayLine.MatchString(s) && dateLine.MatchString(lines[i+1])
 		if s != "" && strings.Trim(s, "-") == "" {
 			s = strings.Repeat("-", n)
-		} else if i == 0 || (reprint && i == 1) || dateLine.MatchString(s) || guestLine.MatchString(s) {
+		} else if i == 0 || (reprint && i == 1) || weekday || dateLine.MatchString(s) || guestLine.MatchString(s) {
 			line.Bold, line.Height = true, 2
 			if (dateLine.MatchString(s) || guestLine.MatchString(s)) && len(s) <= n/2 { line.Width = 2 }
 		}
@@ -105,7 +107,7 @@ func previewCommand(w io.Writer, width string) error {
 	case "80":
 	default: return fmt.Errorf("preview width must be 58 or 80")
 	}
-	const sample = "NIEUWE RESERVERING\nVoorbeeldrestaurant\n--------------------------------\n25-11-2026 19:00\nGasten: 4\nNaam: Voorbeeld Gast\nReferentie: TEST1234\nOpmerking: Een lange opmerking voor de keuken, graag een rustige tafel bij het raam."
+	const sample = "NIEUWE RESERVERING\nVoorbeeldrestaurant\n--------------------------------\nWOENSDAG\n25-11-2026 19:00\nGasten: 4\nNaam: Voorbeeld Gast\nReferentie: TEST1234\nOpmerking: Een lange opmerking voor de keuken, graag een rustige tafel bij het raam."
 	return writePreview(w,sample,p)
 }
 

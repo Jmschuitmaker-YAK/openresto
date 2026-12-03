@@ -1,0 +1,125 @@
+name: Security audit
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Dependency audit (OSV and NuGet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install verified OSV scanner
+        run: ./scripts/install-security-scanner.sh osv
+      - name: Scan repository checkout for secrets
+        run: |
+          ./scripts/install-security-scanner.sh trivy
+          "$HOME/.local/bin/trivy" fs --scanners secret --exit-code 1 .
+      - name: Scan source dependencies
+        if: always()
+        run: "$HOME/.local/bin/osv-scanner scan source -r ."
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        if: always()
+        with:
+          dotnet-version: "10.0.x"
+      - name: Audit resolved NuGet graph, including transitive dependencies
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet restore
+          dotnet list package --vulnerable --include-transitive --format json > /tmp/nuget-audit.json
+          cat /tmp/nuget-audit.json
+          python3 - <<'PY'
+          import json, sys
+          report = json.load(open("/tmp/nuget-audit.json"))
+          findings = []
+          for project in report.get("projects", []):
+              for framework in project.get("frameworks", []):
+                  for group in ("topLevelPackages", "transitivePackages"):
+                      for pkg in framework.get(group, []):
+                          for vuln in pkg.get("vulnerabilities", []):
+                              findings.append((pkg.get("id"), pkg.get("resolvedVersion"), vuln))
+          for finding in findings:
+              print(finding)
+          sys.exit(1 if findings else 0)
+          PY
+
+  image:
+    name: Image audit (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            context: .
+            file: OpenRestoApi/Dockerfile
+            args: ""
+          - image: frontend
+            context: openresto-frontend
+            file: openresto-frontend/Dockerfile
+            args: "--build-arg EXPO_PUBLIC_API_URL=/api"
+          - image: nginx
+            context: nginx
+            file: nginx/Dockerfile
+            args: ""
+          - image: cli
+            context: openresto-cli
+            file: openresto-cli/Dockerfile
+            args: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build candidate without publishing
+        env:
+          CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.file }}
+          BUILD_ARGS: ${{ matrix.args }}
+          IMAGE: ${{ matrix.image }}
+        run: docker build --pull $BUILD_ARGS -f "$DOCKERFILE" -t "audit:$IMAGE" "$CONTEXT"
+      - name: Confirm frontend runtime starts without package managers
+        if: matrix.image == 'frontend'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh audit:frontend -c '! command -v npm && ! command -v npx && ! command -v corepack && ! command -v yarn'
+          cid="$(docker run -d -p 127.0.0.1:18081:8081 audit:frontend)"
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          if ! curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18081/ >/dev/null; then
+            docker logs "$cid" >&2
+            exit 1
+          fi
+      - name: Verify the minimal CLI runtime starts
+        if: matrix.image == 'cli'
+        run: docker run --rm audit:cli --help
+      - name: Record runtime and system package versions
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            backend) docker run --rm --entrypoint dotnet audit:backend --list-runtimes ;;
+            frontend|cli) docker run --rm --entrypoint node "audit:$IMAGE" --version ;;
+            nginx) docker run --rm --entrypoint nginx audit:nginx -v ;;
+          esac
+          if [ "$IMAGE" = backend ]; then
+            docker run --rm --entrypoint dpkg-query audit:backend -W
+          else
+            docker run --rm --entrypoint apk "audit:$IMAGE" info -v
+          fi
+      - name: Install verified Trivy
+        run: ./scripts/install-security-scanner.sh trivy
+      - name: Scan candidate image and gate high or critical findings
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          "$HOME/.local/bin/trivy" image --scanners vuln,secret --exit-code 0 "audit:$IMAGE"
+          "$HOME/.local/bin/trivy" image --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 "audit:$IMAGE"

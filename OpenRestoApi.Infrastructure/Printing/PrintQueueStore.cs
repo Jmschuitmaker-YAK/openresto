@@ -361,8 +361,10 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
         }
         DateTime utc = DateTime.Parse(date ?? throw new InvalidOperationException("Missing booking date."), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
         DateTime local = TimeZoneHelper.ConvertUtcToLocal(utc, timezone);
+        CultureInfo culture = CultureInfo.GetCultureInfo(ValidLocale(locale) ? locale : "en");
+        string weekday = local.ToString("dddd", culture).ToUpper(culture);
         string notes = locale switch { "nl" => "Opmerking", "fr" => "Remarque", "de" => "Hinweis", "es" => "Nota", _ => "Note" };
-        string receipt = string.Create(CultureInfo.InvariantCulture, $"{words[heading]}\n{Line(restaurant)}\n--------------------------------\n{local:dd-MM-yyyy HH:mm}\n{words[4]}: {seats}\n{words[5]}: {Line(name)}\n{words[6]}: {Line(reference)}");
+        string receipt = string.Create(CultureInfo.InvariantCulture, $"{words[heading]}\n{Line(restaurant)}\n--------------------------------\n{weekday}\n{local:dd-MM-yyyy HH:mm}\n{words[4]}: {seats}\n{words[5]}: {Line(name)}\n{words[6]}: {Line(reference)}");
         string prefix = reprint ? (locale switch { "nl" => "HERDRUK", "fr" => "REIMPRESSION", "de" => "NACHDRUCK", "es" => "REIMPRESION", _ => "REPRINT" }) + "\n" : "";
         return prefix + (string.IsNullOrWhiteSpace(requests) ? receipt : $"{receipt}\n{notes}: {Line(requests)}");
     }
