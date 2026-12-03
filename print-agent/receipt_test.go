@@ -49,3 +49,15 @@ func TestReprintHeading(t *testing.T) {
 	lines:=layout("HERDRUK\nGEWIJZIGD\nRestaurant",printer{})
 	if !lines[0].Bold || !lines[1].Bold || lines[2].Bold { t.Fatalf("wrong emphasis: %+v",lines) }
 }
+
+func TestWeekdayBeforeDateIsEmphasized(t *testing.T) {
+	for _, mm := range []int{58, 80} {
+		lines := layout("NIEUWE RESERVERING\nRestaurant\n--------------------------------\nVRIJDAG\n04-12-2026 18:30\nGasten: 4", printer{PaperWidthMM: mm})
+		if lines[3].Text != "VRIJDAG" || !lines[3].Bold || lines[3].Height != 2 {
+			t.Fatalf("weekday not emphasized: %+v", lines[3])
+		}
+		if lines[4].Text != "04-12-2026 18:30" || !lines[4].Bold {
+			t.Fatalf("date not preserved: %+v", lines[4])
+		}
+	}
+}

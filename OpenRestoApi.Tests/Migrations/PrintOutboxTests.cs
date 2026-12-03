@@ -73,6 +73,19 @@ public sealed class PrintOutboxTests : IDisposable
         Assert.Contains("Gasten: 5", next.Text);
     }
 
+    [Theory]
+    [InlineData("nl", "VRIJDAG")]
+    [InlineData("en", "FRIDAY")]
+    [InlineData("de", "FREITAG")]
+    [InlineData("fr", "VENDREDI")]
+    [InlineData("es", "VIERNES")]
+    public void ReceiptWeekdayUsesRestaurantDateAndPrinterLocale(string locale, string weekday)
+    {
+        string text = PrintQueueStore.Receipt("created", "TEST1234", "Test Gast", 4,
+            "2026-12-03T23:30:00Z", "Europe/Amsterdam", "Test restaurant", locale, "");
+        Assert.Contains($"\\n{weekday}\\n04-12-2026 00:30\\n", text);
+    }
+
     [Fact]
     public void RevokedAgentCannotClaim_ReplacementCannotInheritJobs()
     {

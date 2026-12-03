@@ -19,7 +19,15 @@ RUN npx expo export --platform web
 
 # Production stage — serve static files
 FROM node:24-alpine
-RUN apk add --no-cache curl && npm install -g serve
+# Install the reviewed server version; package managers are build-time tools only.
+RUN apk add --no-cache curl \
+    && npm install -g --ignore-scripts --no-audit --no-fund serve@14.2.8 \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+        /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm \
+    && ! command -v npm && ! command -v npx && ! command -v corepack \
+    && ! command -v yarn \
+    && node /usr/local/bin/serve --version
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 RUN chown -R node:node /app
