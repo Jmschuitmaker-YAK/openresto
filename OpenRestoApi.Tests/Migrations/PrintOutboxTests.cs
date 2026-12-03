@@ -24,7 +24,7 @@ public sealed class PrintOutboxTests : IDisposable
 
     private int RestaurantId => _db.Restaurants.Single().Id;
 
-    private Booking AddBooking(string reference = "testref")
+    private Booking AddBooking(string reference = "testref", DateTime? date = null)
     {
         var booking = new Booking
         {
@@ -32,7 +32,7 @@ public sealed class PrintOutboxTests : IDisposable
             BookingRef = reference,
             CustomerName = "Test Gast",
             Seats = 4,
-            Date = new DateTime(2026, 12, 4, 17, 30, 0, DateTimeKind.Utc),
+            Date = date ?? new DateTime(2026, 12, 4, 17, 30, 0, DateTimeKind.Utc),
         };
         _db.Bookings.Add(booking);
         _db.SaveChanges();
@@ -81,8 +81,10 @@ public sealed class PrintOutboxTests : IDisposable
     [InlineData("es", "VIERNES")]
     public void ReceiptWeekdayUsesRestaurantDateAndPrinterLocale(string locale, string weekday)
     {
-        string text = PrintQueueStore.Receipt("created", "TEST1234", "Test Gast", 4,
-            "2026-12-03T23:30:00Z", "Europe/Amsterdam", "Test restaurant", locale, "");
+        var registration = _store.Register(RestaurantId, "bar", locale)!;
+        Assert.True(_store.SetEnabled(RestaurantId, true));
+        AddBooking("TEST1234", new DateTime(2026, 12, 3, 23, 30, 0, DateTimeKind.Utc));
+        string text = _store.ClaimNext(registration.Token).Job!.Text;
         Assert.Contains($"\n{weekday}\n04-12-2026 00:30\n", text);
     }
 
