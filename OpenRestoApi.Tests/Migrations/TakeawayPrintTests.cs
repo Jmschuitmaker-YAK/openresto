@@ -13,6 +13,24 @@ public sealed class TakeawayPrintTests:IDisposable
  internal static TakeawayDocument Fixture()=>new(1,"eilanderij-private",901,"179000001",63,DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O"),DateTimeOffset.UtcNow.AddHours(2).ToString("O"),DateTimeOffset.UtcNow.ToString("O"),new("ASTRA TEST Voorbeeld","owner@example.invalid","0600000000"),[new("Wisseltaart",2,425,[new("Stroopwafel",-250),new("Slagroom",90)],"Apart verpakken"),new("Pizza",1,1000,[],"Zonder ui")],1530);
  void Sql(string sql){using var q=c.CreateCommand();q.CommandText=sql;q.ExecuteNonQuery();}
  long Count(string table){using var q=c.CreateCommand();q.CommandText="SELECT COUNT(*) FROM "+table;return (long)q.ExecuteScalar()!;}
+ [Fact]
+ public void BuzzerEligibilityIsFrozenOnFirstPublication()
+ {
+  var legacy=Fixture();
+  var publicOrder=legacy with {OrderId=902};
+  store.EnqueueTakeaway(restaurant,legacy.Source,legacy);
+  Assert.False(store.EnqueueTakeaway(restaurant,legacy.Source,legacy,true).Created);
+  store.EnqueueTakeaway(restaurant,publicOrder.Source,publicOrder,true);
+  Assert.False(store.EnqueueTakeaway(restaurant,publicOrder.Source,publicOrder).Created);
+  var first=store.ClaimNext(token).Job!;
+  Assert.False(first.OnlineTakeawayBuzzer);
+  store.Complete(token,first.Id,first.Lease,"sent",null);
+  var second=store.ClaimNext(token).Job!;
+  Assert.True(second.OnlineTakeawayBuzzer);
+  store.Complete(token,second.Id,second.Lease,"sent",null);
+  Assert.False(store.QueueReprint(restaurant,second.Id));
+  Assert.Null(store.ClaimNext(token).Job);
+ }
  [Fact]public void FullDocument_Replay_Retention_Conflict_NoBooking()
  {
   var d=Fixture();var first=store.EnqueueTakeaway(restaurant,d.Source,d);Assert.True(first.Created);Assert.Equal(first.Job,store.EnqueueTakeaway(restaurant,d.Source,d).Job);Assert.Equal(0,Count("Bookings"));

@@ -22,6 +22,7 @@ import (
 type printer struct {
 	Address string `json:"address"`
 	Cut bool `json:"cut"`
+	OnlineTakeawayBuzzer bool `json:"onlineTakeawayBuzzer,omitempty"`
 	PaperWidthMM int `json:"paperWidthMm,omitempty"`
 }
 
@@ -37,12 +38,14 @@ type job struct {
 	Lease string `json:"lease"`
 	Printer string `json:"printer"`
 	Text string `json:"text"`
+	OnlineTakeawayBuzzer bool `json:"onlineTakeawayBuzzer,omitempty"`
 	ExpiresAt int64 `json:"expiresAt,omitempty"`
 }
 
 type result struct {
 	Status string `json:"status"`
 	Reason string `json:"reason,omitempty"`
+	freshlySent bool
 }
 
 type agent struct {
@@ -173,6 +176,7 @@ func (a *agent) process(ctx context.Context, j job) result {
 	if err := a.saveResult(j.ID, r); err != nil {
 		return result{Status:"uncertain", Reason:"journal_commit_failed"}
 	}
+	r.freshlySent = r.Status == "sent"
 	return r
 }
 
@@ -190,7 +194,15 @@ func (a *agent) tick(ctx context.Context) error {
 		Lease string `json:"lease"`
 		result
 	}{j.ID, j.Lease, r}, nil)
-	if err == nil { log.Printf("job %s: %s", j.ID, r.Status) }
+	if err == nil {
+		log.Printf("job %s: %s", j.ID, r.Status)
+		if r.freshlySent && j.OnlineTakeawayBuzzer && j.Printer == "bar" &&
+			j.ExpiresAt > time.Now().Unix() && a.cfg.Printers["bar"].OnlineTakeawayBuzzer {
+			if err := a.buzz(ctx, a.cfg.Printers["bar"].Address); err != nil {
+				log.Printf("job %s: optional buzzer skipped or incomplete: %v", j.ID, err)
+			}
+		}
+	}
 	return err
 }
 

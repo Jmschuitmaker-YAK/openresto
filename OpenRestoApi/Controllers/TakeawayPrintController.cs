@@ -39,7 +39,9 @@ public sealed class TakeawayPrintController(AppDbContext db,IConfiguration confi
         var binding=Binding();if(binding is null)return StatusCode(403);
         try
         {
-            TakeawayPublication p=Store().EnqueueTakeaway(binding.Value.Restaurant,binding.Value.Source,document);
+            bool buzzer = Request.Headers.TryGetValue("X-Online-Takeaway-Buzzer", out var buzzerHeader)
+                && buzzerHeader.Count == 1 && buzzerHeader[0] == "1";
+            TakeawayPublication p=Store().EnqueueTakeaway(binding.Value.Restaurant,binding.Value.Source,document,buzzer);
             return p.Created?StatusCode(201,p.Job):Ok(p.Job);
         }
         catch(UnauthorizedAccessException){return StatusCode(403);}

@@ -77,3 +77,19 @@ Generate a preview without credentials, network or printer:
 
 Open the HTML in a browser. It uses the same sanitized layout as printing, but
 is not an exact hardware emulation. It uses fictional booking data only.
+
+### Optional Epson BAR notification
+
+`printers.bar.onlineTakeawayBuzzer` defaults to false. Enable only on the
+verified Epson TM-T88V with empty DK connector and Option Buzzer set to Do Not
+Use. Pin 5 also drives a cash drawer. Disable the option before anyone changes
+the cable, hardware or BAR target. The agent verifies the printer software
+setting, which is not a detection of DK cabling.
+
+The scope-bound takeaway producer's `X-Online-Takeaway-Buzzer: 1` header is
+stored only at initial publication. A positive flag on a fresh BAR print
+claim allows one sound attempt after durable local `sent` and successful
+server acknowledgement. Legacy jobs and reprints are ineligible. A crash or
+lost acknowledgement can omit the sound. Two 100 ms pulses, spaced about
+650 ms apart, use an independent bounded connection to the same BAR target.
+The receipt bytes and delivery result are preserved if the buzzer fails.

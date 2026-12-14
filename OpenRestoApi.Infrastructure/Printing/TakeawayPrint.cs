@@ -81,7 +81,7 @@ public static class TakeawayFormat
 
 public sealed partial class PrintQueueStore
 {
-    public TakeawayPublication EnqueueTakeaway(int restaurantId,string source,TakeawayDocument d)
+    public TakeawayPublication EnqueueTakeaway(int restaurantId,string source,TakeawayDocument d,bool onlineTakeawayBuzzer=false)
     {
         TakeawayFormat.Validate(d);
         if(d.Source!=source)throw new UnauthorizedAccessException("PRINT_SOURCE_DENIED");
@@ -109,9 +109,9 @@ public sealed partial class PrintQueueStore
         if(agent is null)throw new InvalidOperationException("PRINT_AGENT_UNAVAILABLE");
         string text=TakeawayFormat.Render(d,restaurant!,zone!);
         using(var q=Command(tx,"""
-            INSERT INTO PrintJobs(Id,AgentId,RestaurantId,Kind,BookingRef,CustomerName,Seats,Timezone,RestaurantName,Printer,Locale,CreatedAt,AvailableAt,DocumentType,SourceKey,PayloadHash,PrintText,ExpiresAt)
-            VALUES($id,$agent,$restaurant,'created',$ref,'',0,$zone,'',$printer,'nl',$now,$now,'takeaway',$key,$hash,$text,$expires)
-            """,("$id",id),("$agent",agent),("$restaurant",restaurantId),("$ref","WEB #"+d.OrderId),("$zone",zone),("$printer",printer),("$now",Now),("$key",key),("$hash",hash),("$text",text),("$expires",expires)))q.ExecuteNonQuery();
+            INSERT INTO PrintJobs(Id,AgentId,RestaurantId,Kind,BookingRef,CustomerName,Seats,Timezone,RestaurantName,Printer,Locale,CreatedAt,AvailableAt,DocumentType,SourceKey,PayloadHash,PrintText,ExpiresAt,OnlineTakeawayBuzzer)
+            VALUES($id,$agent,$restaurant,'created',$ref,'',0,$zone,'',$printer,'nl',$now,$now,'takeaway',$key,$hash,$text,$expires,$buzzer)
+            """,("$id",id),("$agent",agent),("$restaurant",restaurantId),("$ref","WEB #"+d.OrderId),("$zone",zone),("$printer",printer),("$now",Now),("$key",key),("$hash",hash),("$text",text),("$expires",expires),("$buzzer",onlineTakeawayBuzzer ? 1 : 0)))q.ExecuteNonQuery();
         tx.Commit();return new(true,new(id,"queued",null,expires));
     }
     public TakeawayJob? GetTakeaway(int restaurantId,string source,string id)
