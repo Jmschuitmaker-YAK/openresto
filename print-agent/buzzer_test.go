@@ -33,11 +33,14 @@ func (c *buzzerTestConn) Write(p []byte) (int, error) {
 
 func TestOnlineBuzzerAfterAcknowledgement(t *testing.T) {
 	for _, tc := range []struct {
-		name                                                                     string
-		enabled, eligible, lostAck, printerDown, buzzDown, wrongMode, pulseFails bool
-		wantPulses                                                               int
+		name                                                                                  string
+		enabled, eligible, lostAck, printerDown, buzzDown, wrongMode, pulseFails, reservation bool
+		wantPulses                                                                            int
 	}{
 		{name: "success", enabled: true, eligible: true, wantPulses: 2},
+		{name: "reservation success", enabled: true, eligible: true, reservation: true, wantPulses: 2},
+		{name: "reservation disabled", eligible: true, reservation: true},
+		{name: "reservation reprint or update", enabled: true, reservation: true},
 		{name: "disabled", eligible: true},
 		{name: "legacy order or reprint", enabled: true},
 		{name: "acknowledgement lost", enabled: true, eligible: true, lostAck: true},
@@ -50,7 +53,8 @@ func TestOnlineBuzzerAfterAcknowledgement(t *testing.T) {
 			printerConn := &fakeConn{}
 			a, _ := newTestAgent(t, printerConn)
 			p := a.cfg.Printers["bar"]
-			p.OnlineTakeawayBuzzer = tc.enabled
+			p.OnlineTakeawayBuzzer = tc.enabled && !tc.reservation
+			p.ReservationBuzzer = tc.enabled && tc.reservation
 			a.cfg.Printers["bar"] = p
 			reply := "7'119\x1f0\x00"
 			if tc.wrongMode {
@@ -58,6 +62,12 @@ func TestOnlineBuzzerAfterAcknowledgement(t *testing.T) {
 			}
 			bc := &buzzerTestConn{reply: strings.NewReader(reply), failPulse: tc.pulseFails}
 			j := job{ID: "fresh-order-1", Lease: "lease", Printer: "bar", Text: "AFHALEN", ExpiresAt: time.Now().Unix() + 60, OnlineTakeawayBuzzer: tc.eligible}
+			if tc.reservation {
+				j.Text = "RESERVERING"
+				j.OnlineTakeawayBuzzer = false
+				j.ReservationBuzzer = tc.eligible
+				j.ExpiresAt = 0
+			}
 			expectStatus := "sent"
 			if tc.printerDown {
 				expectStatus = "retry"

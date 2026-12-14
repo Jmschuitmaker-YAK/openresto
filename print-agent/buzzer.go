@@ -10,28 +10,28 @@ import (
 )
 
 // This pulse also drives the DK output. Enable only with a physically empty DK
-// connector on the verified BAR printer. The settings query checks the software
+// connector on the verified printer. The settings query checks the software
 // mode, not the cable. This path runs after the durable print result and its ACK.
 func (a *agent) buzz(ctx context.Context, address string) error {
 	_, port, err := net.SplitHostPort(address)
 	if err != nil || port != "9100" {
-		return errors.New("BAR raw printer port required")
+		return errors.New("Raw printer port 9100 required")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	conn, err := a.dial(ctx, "tcp", address)
 	if err != nil {
-		return errors.New("BAR connection unavailable")
+		return errors.New("Printer connection unavailable")
 	}
 	defer conn.Close()
 	deadline, _ := ctx.Deadline()
 	if err := conn.SetDeadline(deadline); err != nil {
-		return errors.New("BAR deadline unavailable")
+		return errors.New("Printer deadline unavailable")
 	}
 
 	query := []byte{0x1d, 0x28, 0x45, 0x02, 0x00, 0x06, 0x77}
 	if n, err := conn.Write(query); err != nil || n != len(query) {
-		return errors.New("could not query BAR buzzer setting")
+		return errors.New("could not query printer buzzer setting")
 	}
 	expected := []byte("7'119\x1f0\x00")
 	reply := make([]byte, len(expected))
@@ -58,7 +58,7 @@ func sendBuzzerPulse(ctx context.Context, conn net.Conn, pulse []byte) error {
 		return err
 	}
 	if n, err := conn.Write(pulse); err != nil || n != len(pulse) {
-		return errors.New("BAR pulse write incomplete")
+		return errors.New("Printer pulse write incomplete")
 	}
 	return nil
 }

@@ -78,18 +78,24 @@ Generate a preview without credentials, network or printer:
 Open the HTML in a browser. It uses the same sanitized layout as printing, but
 is not an exact hardware emulation. It uses fictional booking data only.
 
-### Optional Epson BAR notification
+### Optional Epson ticket notification
 
-`printers.bar.onlineTakeawayBuzzer` defaults to false. Enable only on the
-verified Epson TM-T88V with empty DK connector and Option Buzzer set to Do Not
-Use. Pin 5 also drives a cash drawer. Disable the option before anyone changes
-the cable, hardware or BAR target. The agent verifies the printer software
-setting, which is not a detection of DK cabling.
+Per configured printer, `onlineTakeawayBuzzer` and `reservationBuzzer` default
+to false. Enable only on a verified Epson TM-T88V with an empty DK connector
+and Option Buzzer set to Do Not Use. Pin 5 also drives a cash drawer. Disable
+both options before changing the cable, hardware or printer target. The
+agent verifies the printer software setting. It cannot detect DK cabling.
 
-The scope-bound takeaway producer's `X-Online-Takeaway-Buzzer: 1` header is
-stored only at initial publication. A positive flag on a fresh BAR print
-claim allows one sound attempt after durable local `sent` and successful
-server acknowledgement. Legacy jobs and reprints are ineligible. A crash or
-lost acknowledgement can omit the sound. Two 100 ms pulses, spaced about
-650 ms apart, use an independent bounded connection to the same BAR target.
-The receipt bytes and delivery result are preserved if the buzzer fails.
+The authenticated takeaway producer marks eligible original BAR jobs on
+first publication. The existing booking-insert trigger marks original
+reservation tickets. Tests, reprints, changes, cancellations, reactivations
+and jobs present before the migration have no reservation eligibility. The
+agent retains takeaway expiry checks and expects no takeaway expiry on a
+reservation claim.
+
+A fresh eligible job gets at most one sound attempt after durable local
+`sent` and a successful server acknowledgement. A crash or lost
+acknowledgement can omit the sound. Two 100 ms pulses, spaced about 650 ms
+apart, use an independent bounded connection to the same printer. A buzzer
+failure leaves the receipt bytes, job result and reconciliation unchanged.
+Drain existing jobs with the options off before enabling the notification.

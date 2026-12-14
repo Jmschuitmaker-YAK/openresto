@@ -23,6 +23,7 @@ type printer struct {
 	Address string `json:"address"`
 	Cut bool `json:"cut"`
 	OnlineTakeawayBuzzer bool `json:"onlineTakeawayBuzzer,omitempty"`
+	ReservationBuzzer bool `json:"reservationBuzzer,omitempty"`
 	PaperWidthMM int `json:"paperWidthMm,omitempty"`
 }
 
@@ -39,6 +40,7 @@ type job struct {
 	Printer string `json:"printer"`
 	Text string `json:"text"`
 	OnlineTakeawayBuzzer bool `json:"onlineTakeawayBuzzer,omitempty"`
+	ReservationBuzzer bool `json:"reservationBuzzer,omitempty"`
 	ExpiresAt int64 `json:"expiresAt,omitempty"`
 }
 
@@ -196,9 +198,11 @@ func (a *agent) tick(ctx context.Context) error {
 	}{j.ID, j.Lease, r}, nil)
 	if err == nil {
 		log.Printf("job %s: %s", j.ID, r.Status)
-		if r.freshlySent && j.OnlineTakeawayBuzzer && j.Printer == "bar" &&
-			j.ExpiresAt > time.Now().Unix() && a.cfg.Printers["bar"].OnlineTakeawayBuzzer {
-			if err := a.buzz(ctx, a.cfg.Printers["bar"].Address); err != nil {
+		p := a.cfg.Printers[j.Printer]
+		takeaway := j.OnlineTakeawayBuzzer && !j.ReservationBuzzer && j.ExpiresAt > time.Now().Unix() && p.OnlineTakeawayBuzzer
+		reservation := j.ReservationBuzzer && !j.OnlineTakeawayBuzzer && j.ExpiresAt == 0 && p.ReservationBuzzer
+		if r.freshlySent && (takeaway || reservation) {
+			if err := a.buzz(ctx, p.Address); err != nil {
 				log.Printf("job %s: optional buzzer skipped or incomplete: %v", j.ID, err)
 			}
 		}
