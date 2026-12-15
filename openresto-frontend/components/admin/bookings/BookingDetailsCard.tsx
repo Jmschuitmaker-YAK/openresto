@@ -12,6 +12,7 @@ interface BookingDetailsCardProps {
     bookingRef?: string;
     customerEmail: string;
     customerName?: string;
+    customerPhone?: string | null;
     date: string;
     endTime?: string;
     seats: number;
@@ -108,6 +109,9 @@ export function BookingDetailsCard({
             value: booking.customerName,
           },
         ]
+      : []),
+    ...(booking.customerPhone
+      ? [{ key: "phone", label: t("booking.form.phoneOptional"), value: booking.customerPhone }]
       : []),
     ...(booking.previousNoShows
       ? [

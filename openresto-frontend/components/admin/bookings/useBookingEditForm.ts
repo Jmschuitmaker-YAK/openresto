@@ -7,6 +7,7 @@ import {
 } from "@/api/admin";
 import { fetchRestaurants, type RestaurantDto, type SectionDto } from "@/api/restaurants";
 import { ServiceDateTime } from "@/utils/serviceDateTime";
+import { isValidOptionalPhone } from "@/utils/validation";
 
 export function useBookingEditForm({
   booking,
@@ -24,6 +25,7 @@ export function useBookingEditForm({
   const [editSeats, setEditSeats] = useState("1");
   const [editEmail, setEditEmail] = useState("");
   const [editCustomerName, setEditCustomerName] = useState("");
+  const [editCustomerPhone, setEditCustomerPhone] = useState("");
   const [editSpecialRequests, setEditSpecialRequests] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editTime, setEditTime] = useState("");
@@ -43,6 +45,7 @@ export function useBookingEditForm({
     setEditSeats(String(b.seats));
     setEditEmail(b.customerEmail ?? "");
     setEditCustomerName(b.customerName ?? "");
+    setEditCustomerPhone(b.customerPhone ?? "");
     setEditSpecialRequests(b.specialRequests ?? "");
     setEditTableId(b.tableId);
     setEditSectionId(b.sectionId);
@@ -107,6 +110,10 @@ export function useBookingEditForm({
 
   const handleSaveEdit = async () => {
     if (!booking || loadingRestaurants) return;
+    if (!isValidOptionalPhone(editCustomerPhone)) {
+      onError(t("errors.booking.phone_invalid"));
+      return;
+    }
     const seats = parseInt(editSeats, 10);
     if (isNaN(seats) || seats < 1) {
       onError(t("admin.bookings.detail.invalidSeats"));
@@ -145,6 +152,9 @@ export function useBookingEditForm({
         seats,
         customerEmail: editEmail.trim() || undefined,
         customerName: editCustomerName.trim() || undefined,
+        ...(editCustomerPhone.trim() !== (booking.customerPhone ?? "")
+          ? { customerPhone: editCustomerPhone.trim() }
+          : {}),
         specialRequests: editSpecialRequests.trim() || undefined,
       };
 
@@ -184,6 +194,8 @@ export function useBookingEditForm({
     setEditEmail,
     editCustomerName,
     setEditCustomerName,
+    editCustomerPhone,
+    setEditCustomerPhone,
     editSpecialRequests,
     setEditSpecialRequests,
     editDate,

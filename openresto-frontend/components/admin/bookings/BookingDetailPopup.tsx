@@ -343,6 +343,7 @@ export function BookingDetailPopup({
                         editSeats={editForm.editSeats}
                         editEmail={editForm.editEmail}
                         editCustomerName={editForm.editCustomerName}
+                        editCustomerPhone={editForm.editCustomerPhone}
                         editSpecialRequests={editForm.editSpecialRequests}
                         editDate={editForm.editDate}
                         editTime={editForm.editTime}
@@ -351,6 +352,7 @@ export function BookingDetailPopup({
                         setEditSeats={editForm.setEditSeats}
                         setEditEmail={editForm.setEditEmail}
                         setEditCustomerName={editForm.setEditCustomerName}
+                        setEditCustomerPhone={editForm.setEditCustomerPhone}
                         setEditSpecialRequests={editForm.setEditSpecialRequests}
                         setEditDate={editForm.setEditDate}
                         setEditTime={editForm.setEditTime}

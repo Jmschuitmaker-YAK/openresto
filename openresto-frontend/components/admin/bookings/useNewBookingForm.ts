@@ -5,7 +5,7 @@ import { fetchRestaurants, type RestaurantDto, type SectionDto } from "@/api/res
 import { isoDate } from "@/utils/formatters";
 import { bookingTimePickerBounds, getHoursForDate } from "@/utils/openingHours";
 import { ServiceDateTime } from "@/utils/serviceDateTime";
-import { isValidEmail } from "@/utils/validation";
+import { isValidEmail, isValidOptionalPhone } from "@/utils/validation";
 import {
   initialTimeForDate,
   nextSlotFrom,
@@ -42,6 +42,7 @@ export function useNewBookingForm({
   const [seats, setSeats] = useState(2);
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
 
   const initialRestaurantIdRef = useRef(initialRestaurantId);
   useEffect(() => {
@@ -101,6 +102,7 @@ export function useNewBookingForm({
       setCapacityWarning(null);
       setEmail("");
       setGuestName("");
+      setGuestPhone("");
       setSeats(2);
       setDate(todayDate());
     }
@@ -137,7 +139,13 @@ export function useNewBookingForm({
   };
 
   const isValid =
-    !!restaurantId && !!sectionId && !!tableId && isValidEmail(email) && !!date && !!time;
+    !!restaurantId &&
+    !!sectionId &&
+    !!tableId &&
+    isValidEmail(email) &&
+    isValidOptionalPhone(guestPhone) &&
+    !!date &&
+    !!time;
 
   const doSubmit = async () => {
     setSubmitting(true);
@@ -151,6 +159,7 @@ export function useNewBookingForm({
         date: slotDateTime.toUtcIso(),
         customerEmail: email,
         customerName: guestName.trim() || undefined,
+        ...(guestPhone.trim() ? { customerPhone: guestPhone.trim() } : {}),
         seats,
       });
       if (result) {
@@ -221,6 +230,8 @@ export function useNewBookingForm({
     setEmail,
     guestName,
     setGuestName,
+    guestPhone,
+    setGuestPhone,
     isValid,
     restaurantOptions,
     sectionOptions,
