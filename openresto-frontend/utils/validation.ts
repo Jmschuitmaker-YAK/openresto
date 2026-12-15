@@ -12,6 +12,14 @@ export function isValidEmail(value: string): boolean {
   return EMAIL_REGEX.test(value.trim());
 }
 
+/** Mirrors PhoneNumberValidator; empty means no phone. Does not infer a country from locale. */
+export function isValidOptionalPhone(value: string): boolean {
+  if (!value.trim()) return true;
+  if (value.length > 32 || /[^0-9+ ()-]/.test(value)) return false;
+  const number = value.replace(/[ ()-]/g, "").replace(/^00/, "+");
+  return /^\+[1-9][0-9]{1,14}$/.test(number);
+}
+
 /**
  * Absolute-URL schemes permitted for social-link and highlight URLs (web + contact). Mirrors
  * the backend <c>UrlValidator.WebAndContactSchemes</c> allow-list — the backend is the source

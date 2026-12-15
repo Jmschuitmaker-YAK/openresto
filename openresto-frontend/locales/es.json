@@ -59,6 +59,8 @@
       "emailPlaceholder": "tu@email.com",
       "fewerGuestsLabel": "Un comensal menos",
       "fullNameAccessibilityLabel": "Nombre completo",
+      "phoneOptional": "Teléfono (opcional)",
+      "phonePurpose": "Incluye el prefijo internacional. Solo para comunicaciones sobre esta reserva.",
       "fullNameLabel": "Nombre completo",
       "fullNamePlaceholder": "Tu nombre completo",
       "gdprText": "Al confirmar, aceptas que tu correo electrónico y los datos de la reserva se guarden para gestionar tu reserva. También usamos una cookie esencial para recordar tus reservas recientes en este dispositivo. No compartimos tus datos con terceros. Puedes solicitar su eliminación contactando con el restaurante.",

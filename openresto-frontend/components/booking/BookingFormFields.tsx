@@ -6,6 +6,7 @@ import Stepper from "../common/Stepper";
 import DatePicker from "../common/DatePicker";
 import { ThemedText } from "../themed-text";
 import { styles } from "./BookingForm.styles";
+import { isValidOptionalPhone } from "@/utils/validation";
 
 /**
  * The individual form controls of BookingForm, so the two layouts (inline page and drawer)
@@ -236,6 +237,37 @@ export function EmailField({
         returnKeyType="next"
         submitBehavior="submit"
       />
+    </Field>
+  );
+}
+
+export function PhoneField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const label = t("booking.form.phoneOptional");
+  return (
+    <Field label={label}>
+      <Input
+        placeholder="+31 6 12345678"
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        maxLength={32}
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
+      />
+      <ThemedText>{t("booking.form.phonePurpose")}</ThemedText>
+      {!isValidOptionalPhone(value) && (
+        <ThemedText accessibilityLiveRegion="polite">
+          {t("errors.booking.phone_invalid")}
+        </ThemedText>
+      )}
     </Field>
   );
 }

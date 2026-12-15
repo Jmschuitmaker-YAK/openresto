@@ -20,6 +20,7 @@ export interface BookingFormParts {
   tableField: ReactNode;
   nameField: ReactNode;
   emailField: ReactNode;
+  phoneField?: ReactNode;
   requestsField: (label: string) => ReactNode;
   /** The times picker, or the closed-day / walk-in-day notice standing in for it. */
   timesContent: ReactNode;
@@ -117,6 +118,7 @@ export function BookingFormDrawerLayout({
         />
         {parts.nameField}
         {parts.emailField}
+        {parts.phoneField}
         {parts.requestsField(t("booking.drawer.specialRequestsLabel"))}
       </View>
 
@@ -234,6 +236,7 @@ export function BookingFormInlineLayout({
       >
         <View style={[styles.field, half]}>
           {parts.emailField}
+          {parts.phoneField}
           {isTwoColumn && <View style={styles.holdPush}>{parts.holdBanner}</View>}
         </View>
         <View style={half}>{parts.requestsField(t("booking.form.specialRequestsLabel"))}</View>

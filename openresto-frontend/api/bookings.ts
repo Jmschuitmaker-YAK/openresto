@@ -16,6 +16,7 @@ export interface BookingDto {
   endTime?: string;
   customerEmail: string;
   customerName?: string;
+  customerPhone?: string | null;
   seats: number;
   isHeld: boolean;
   specialRequests?: string;
@@ -39,6 +40,7 @@ export interface BookingCreationDto {
   tableGroupId?: number | null;
   customerEmail: string;
   customerName: string;
+  customerPhone?: string;
   seats: number;
   date: string;
   holdId?: string | null;
@@ -57,6 +59,9 @@ function normalizeBooking(raw: Record<string, unknown>): BookingDto {
     endTime: (raw.endTime ?? raw.EndTime) as string | undefined,
     customerEmail: (raw.customerEmail ?? raw.CustomerEmail) as string,
     customerName: (raw.customerName ?? raw.CustomerName) as string | undefined,
+    ...((raw.customerPhone ?? raw.CustomerPhone) != null
+      ? { customerPhone: (raw.customerPhone ?? raw.CustomerPhone) as string }
+      : {}),
     seats: (raw.seats ?? raw.Seats) as number,
     isHeld: (raw.isHeld ?? raw.IsHeld ?? false) as boolean,
     specialRequests: (raw.specialRequests ?? raw.SpecialRequests) as string | undefined,

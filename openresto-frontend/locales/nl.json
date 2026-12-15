@@ -59,6 +59,8 @@
       "emailPlaceholder": "jij@voorbeeld.nl",
       "fewerGuestsLabel": "Eén gast minder",
       "fullNameAccessibilityLabel": "Voor- en achternaam",
+      "phoneOptional": "Telefoonnummer (optioneel)",
+      "phonePurpose": "Vermeld de internationale landcode. Alleen voor communicatie over deze reservering.",
       "fullNameLabel": "Voor- en achternaam",
       "fullNamePlaceholder": "Je naam",
       "gdprText": "Door te reserveren ga je ermee akkoord dat we je e-mailadres en reserveringsgegevens bewaren om je reservering te regelen. Een noodzakelijke cookie onthoudt recente reserveringen op dit apparaat. We delen je gegevens niet met derden. Wil je je gegevens laten verwijderen? Neem dan contact met ons op.",
