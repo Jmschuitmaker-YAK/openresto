@@ -124,7 +124,7 @@ func (a *Agent) request(ctx context.Context, method,path string, body, output an
 // The immutable attempt marker is fsynced before any SMS request. A crash or
 // timeout after that point is ambiguous and never causes an automatic re-send.
 // The marker contains no phone numbers, message text, tokens or passwords.
-func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[string]bool) outcome {
+func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[string]bool, config map[string]json.RawMessage) outcome {
 	if !deliveryPattern.MatchString(d.DeliveryRef) {return outcome{"uncertain","invalid_delivery"}}
 	path:=filepath.Join(a.cfg.StateDir,d.DeliveryRef)
 	if b,err:=os.ReadFile(path+".result"); err==nil {
@@ -164,9 +164,10 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		zone,err:=time.LoadLocation(p.Zone)
 		if err!=nil {return outcome{"uncertain","invalid_timezone"}}
 		phone=b.Phone
-		// Initial English transactional messages; configurable localized templates follow.
-		verb:=map[string]string{"booking.created":"confirmed","booking.updated":"updated","booking.cancelled":"cancelled"}[d.Event]
-		text=fmt.Sprintf("%s: reservation %s for %s, %d guests. Ref: %s.",p.Name,verb,currentDate.In(zone).Format("2006-01-02 15:04"),b.Seats,b.Ref)
+		text,err=renderMessage(d.Event,config,messageValues{
+			Restaurant:p.Name, Date:currentDate.In(zone), Seats:b.Seats, Reference:b.Ref,
+		})
+		if err!=nil {return outcome{"uncertain","invalid_message_template"}}
 		if currentDate.Before(until) {until=currentDate}
 	}
 	if !until.After(a.now()) || !d.Expires.After(a.now().Add(15*time.Second)) {
@@ -232,7 +233,7 @@ func (a *Agent) Tick(ctx context.Context) error {
 	status,err=a.request(ctx,http.MethodPost,"/api/plugins/v1/claim",struct{}{},&d)
 	if err!=nil || status==http.StatusNoContent {return err}
 	if !deliveryPattern.MatchString(d.DeliveryRef) || !leasePattern.MatchString(d.Lease) {return errors.New("invalid claim identity")}
-	r:=a.process(ctx,d,self.Enabled,settings)
+	r:=a.process(ctx,d,self.Enabled,settings,self.Config)
 	_,err=a.request(ctx,http.MethodPost,"/api/plugins/v1/result",struct{
 		DeliveryRef string `json:"deliveryRef"`
 		Lease string `json:"lease"`

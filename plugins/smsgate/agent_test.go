@@ -40,10 +40,10 @@ func TestAgentTestDeliveryAndJournal(t *testing.T) {
 		json.NewEncoder(w).Encode(Message{ID:b.ID,State:"Pending"})
 	})
 	d:=testClaim()
-	r:=a.process(context.Background(),d,false,nil)
+	r:=a.process(context.Background(),d,false,nil,nil)
 	if r.Status!="sent"||r.Reason!="gateway_pending" {t.Fatalf("unexpected result %+v",r)}
 	// Simulate redelivery after result acknowledgement is lost.
-	if got:=a.process(context.Background(),d,false,nil);got!=r {t.Fatalf("journal lost: %+v",got)}
+	if got:=a.process(context.Background(),d,false,nil,nil);got!=r {t.Fatalf("journal lost: %+v",got)}
 	if calls.Load()!=1 {t.Fatalf("sent %d requests",calls.Load())}
 }
 
@@ -54,10 +54,10 @@ func TestAgentAmbiguousAttemptNeverResends(t *testing.T) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	})
 	d:=testClaim()
-	r:=a.process(context.Background(),d,false,nil)
+	r:=a.process(context.Background(),d,false,nil,nil)
 	if r.Status!="uncertain" {t.Fatalf("unexpected result %+v",r)}
 	if err:=os.Remove(filepath.Join(a.cfg.StateDir,d.DeliveryRef+".result"));err!=nil {t.Fatal(err)}
-	if r:=a.process(context.Background(),d,false,nil);r.Status!="uncertain" {t.Fatalf("unexpected crash recovery %+v",r)}
+	if r:=a.process(context.Background(),d,false,nil,nil);r.Status!="uncertain" {t.Fatalf("unexpected crash recovery %+v",r)}
 	if calls.Load()!=1 {t.Fatalf("sent %d requests",calls.Load())}
 }
 
@@ -65,10 +65,10 @@ func TestAgentSkipsDisabledAndStale(t *testing.T) {
 	a:=testAgent(t,func(w http.ResponseWriter,r *http.Request){t.Error("unexpected SMS")})
 	d:=testClaim()
 	d.Event="booking.created"
-	if r:=a.process(context.Background(),d,true,map[string]bool{"booking.created":true});r.Reason!="skipped_disabled" {t.Fatalf("%+v",r)}
+	if r:=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil);r.Reason!="skipped_disabled" {t.Fatalf("%+v",r)}
 	d.Event="plugin.test"
 	d.Occurred=time.Now().Add(-time.Hour)
-	if r:=a.process(context.Background(),d,false,nil);r.Reason!="skipped_stale" {t.Fatalf("%+v",r)}
+	if r:=a.process(context.Background(),d,false,nil,nil);r.Reason!="skipped_stale" {t.Fatalf("%+v",r)}
 }
 
 func TestAgentPullProtocol(t *testing.T) {
@@ -144,11 +144,11 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	defer server.Close()
 	a.cfg.Server=server.URL
 	a.http=server.Client()
-	r:=a.process(context.Background(),d,true,map[string]bool{"booking.created":true})
+	r:=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
 	if r.Reason!="gateway_pending" {t.Fatalf("unexpected result %+v",r)}
 	before:=calls.Load()
 	d.DeliveryRef=strings.Repeat("c",32)
 	changed.Store(true)
-	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true})
+	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
 	if r.Reason!="skipped_superseded"||calls.Load()!=before {t.Fatalf("obsolete booking was not skipped: %+v",r)}
 }

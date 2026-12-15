@@ -42,6 +42,45 @@
       "type": "boolean",
       "required": false,
       "defaultValue": false
+    },
+    {
+      "key": "smsLocale",
+      "label": "SMS language",
+      "type": "select",
+      "required": true,
+      "defaultValue": "en",
+      "options": [
+        "en",
+        "nl",
+        "de",
+        "fr",
+        "es"
+      ],
+      "helpText": "Default language for all reservation SMS messages. Leave templates empty to use translated defaults."
+    },
+    {
+      "key": "confirmationTemplate",
+      "label": "Confirmation message",
+      "type": "string",
+      "required": false,
+      "placeholder": "Leave empty for translated default",
+      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
+    },
+    {
+      "key": "updateTemplate",
+      "label": "Updated reservation message",
+      "type": "string",
+      "required": false,
+      "placeholder": "Leave empty for translated default",
+      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
+    },
+    {
+      "key": "cancellationTemplate",
+      "label": "Cancellation message",
+      "type": "string",
+      "required": false,
+      "placeholder": "Leave empty for translated default",
+      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
     }
   ],
   "setupSteps": [
