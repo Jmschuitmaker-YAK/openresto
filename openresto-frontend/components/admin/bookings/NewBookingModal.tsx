@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -14,32 +14,15 @@ import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import DatePicker from "@/components/common/DatePicker";
 import TimePicker from "@/components/common/TimePicker";
-import { getHoursForDate } from "@/utils/openingHours";
+import { fmtDateString } from "@/utils/formatters";
 import Button from "@/components/common/Button";
 import ConfirmModal from "@/components/common/ConfirmModal";
-import { fetchRestaurants, RestaurantDto, SectionDto } from "@/api/restaurants";
-import { isValidEmail } from "@/utils/validation";
-import { adminCreateBooking } from "@/api/admin";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
-import { styles } from "./NewBookingModal.styles";
+import { ADMIN_MAX_DAYS_AHEAD } from "@/utils/datePickerWindow";
 import { Icon } from "@/components/common/Icon";
-
-function todayDate() {
-  return new Date().toISOString().split("T")[0];
-}
-
-function nextSlotTime(openTime = "09:00", closeTime = "22:00") {
-  const now = new Date();
-  let h = now.getHours();
-  const min = now.getMinutes();
-  const m = min < 15 ? 15 : min < 30 ? 30 : min < 45 ? 45 : 0;
-  if (m === 0) h += 1;
-  const [openH] = openTime.split(":").map(Number);
-  const [closeH] = closeTime.split(":").map(Number);
-  if (h < openH || h >= closeH) return `${(openH + 1).toString().padStart(2, "0")}:00`;
-  return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
-}
+import { useNewBookingForm } from "./useNewBookingForm";
+import { styles } from "./NewBookingModal.styles";
 
 interface NewBookingModalProps {
   visible: boolean;
@@ -54,6 +37,14 @@ interface NewBookingModalProps {
    * section/table, and falls back to the first location otherwise.
    */
   initialRestaurantId?: number | null;
+  /**
+   * Date (`YYYY-MM-DD`) to pre-select when the modal opens. Falls back to today when omitted.
+   *
+   * @see [NewBookingModal.test.tsx](../../../tests/components/admin/bookings/NewBookingModal.test.tsx)
+   * — pins that a provided initialDate pre-selects that date and its opening hours, falls back to
+   * today when omitted, and updates when reopened on a different day.
+   */
+  initialDate?: string | null;
 }
 
 export function NewBookingModal({
@@ -61,6 +52,7 @@ export function NewBookingModal({
   onClose,
   onCreated,
   initialRestaurantId,
+  initialDate,
 }: NewBookingModalProps) {
   const { t } = useTranslation();
   const { colors, primaryColor: PRIMARY } = useAppTheme();
@@ -69,152 +61,13 @@ export function NewBookingModal({
   const borderColor = colors.border;
   const mutedColor = colors.muted;
 
-  const [restaurants, setRestaurants] = useState<RestaurantDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
-
-  const [restaurantId, setRestaurantId] = useState<number | undefined>();
-  const [sectionId, setSectionId] = useState<number | undefined>();
-  const [tableId, setTableId] = useState<number | undefined>();
-  const [date, setDate] = useState(todayDate());
-  const [time, setTime] = useState(() => nextSlotTime());
-  const [seats, setSeats] = useState(2);
-  const [email, setEmail] = useState("");
-  const [guestName, setGuestName] = useState("");
-
-  const initialRestaurantIdRef = useRef(initialRestaurantId);
-  useEffect(() => {
-    initialRestaurantIdRef.current = initialRestaurantId;
-  }, [initialRestaurantId]);
-
-  useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    fetchRestaurants().then((data) => {
-      if (cancelled) return;
-      setRestaurants(data);
-      if (data.length > 0) {
-        const preferredId = initialRestaurantIdRef.current;
-        const r =
-          (preferredId != null ? data.find((x) => x.id === preferredId) : undefined) ?? data[0];
-        setRestaurantId(r.id);
-        const todayHours = getHoursForDate(r, todayDate());
-        setTime(nextSlotTime(todayHours.open, todayHours.close));
-        const firstSection = r.sections[0];
-        setSectionId(firstSection?.id);
-        setTableId(firstSection?.tables[0]?.id);
-      }
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setError(null);
-      setCapacityWarning(null);
-      setEmail("");
-      setGuestName("");
-      setSeats(2);
-      setDate(todayDate());
-    }
-  }, [visible]);
-
-  const selectedRestaurant = restaurants.find((r) => r.id === restaurantId);
-  const sections: SectionDto[] = selectedRestaurant?.sections ?? [];
-  const selectedSection = sections.find((s) => s.id === sectionId);
-  const tables = selectedSection?.tables ?? [];
-
-  const handleRestaurantChange = (id: string | number) => {
-    setRestaurantId(id as number);
-    const r = restaurants.find((x) => x.id === id);
-    const sec = r?.sections[0];
-    setSectionId(sec?.id);
-    setTableId(sec?.tables[0]?.id);
-  };
-
-  const handleSectionChange = (id: string | number) => {
-    setSectionId(id as number);
-    const sec = sections.find((s) => s.id === id);
-    setTableId(sec?.tables[0]?.id);
-  };
-
-  // Admins may back-date. A past date cannot reuse "next future slot" (that only
-  // makes sense for today), so fall back to the restaurant's opening hour for the
-  // chosen day. Today and future dates keep their existing time — no behaviour
-  // change for the default (today) flow.
-  const handleDateSelect = (newDate: string) => {
-    setDate(newDate);
-    if (newDate < todayDate()) {
-      const hours = getHoursForDate(selectedRestaurant ?? {}, newDate);
-      setTime(hours.open || "12:00");
-    }
-  };
-
-  const isValid =
-    !!restaurantId && !!sectionId && !!tableId && isValidEmail(email) && !!date && !!time;
-
-  const doSubmit = async () => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const isoDate = new Date(`${date}T${time}:00`).toISOString();
-      const result = await adminCreateBooking({
-        restaurantId: restaurantId!,
-        sectionId: sectionId!,
-        tableId: tableId!,
-        date: isoDate,
-        customerEmail: email,
-        customerName: guestName.trim() || undefined,
-        seats,
-      });
-      if (result) {
-        onCreated(result.id);
-        onClose();
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("admin.bookings.newBookingModal.createError")
-      );
-      setSubmitting(false);
-    }
-  };
-
-  const handleSubmit = () => {
-    if (!isValid) return;
-    const table = tables.find((tbl) => tbl.id === tableId);
-    if (table && seats > table.seats) {
-      setCapacityWarning(
-        t("admin.bookings.newBookingModal.overCapacityMessage", {
-          tableSeats: table.seats,
-          guests: t("booking.form.partySize", { count: seats }),
-        })
-      );
-      return;
-    }
-    doSubmit();
-  };
-
-  const restaurantOptions = restaurants.map((r) => ({ label: r.name, value: r.id }));
-  const sectionOptions = sections.map((s) => ({ label: s.name, value: s.id }));
-  const tableOptions = tables.map((tbl) => ({
-    label: t("admin.bookings.form.tableOptionLabel", {
-      name: tbl.name ?? t("admin.bookings.form.tableFallbackName", { id: tbl.id }),
-      seats: t("booking.form.seatsCount", { count: tbl.seats }),
-    }),
-    value: tbl.id,
-  }));
-  const seatOptions = [...Array(10).keys()].map((i) => ({
-    label: t("booking.form.partySize", { count: i + 1 }),
-    value: i + 1,
-  }));
+  const form = useNewBookingForm({
+    visible,
+    initialRestaurantId,
+    initialDate,
+    onCreated,
+    onClose,
+  });
 
   return (
     <>
@@ -250,7 +103,7 @@ export function NewBookingModal({
               </Pressable>
             </View>
 
-            {loading ? (
+            {form.loading ? (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator
                   size="large"
@@ -264,9 +117,9 @@ export function NewBookingModal({
                 contentContainerStyle={styles.bodyContent}
                 keyboardShouldPersistTaps="handled"
               >
-                {error && (
+                {form.error && (
                   <View style={styles.errorBanner}>
-                    <ThemedText style={styles.errorText}>{error}</ThemedText>
+                    <ThemedText style={styles.errorText}>{form.error}</ThemedText>
                   </View>
                 )}
 
@@ -275,9 +128,9 @@ export function NewBookingModal({
                     {t("admin.bookings.form.restaurant")}
                   </ThemedText>
                   <Select
-                    selectedValue={restaurantId}
-                    onSelect={handleRestaurantChange}
-                    options={restaurantOptions}
+                    selectedValue={form.restaurantId}
+                    onSelect={form.handleRestaurantChange}
+                    options={form.restaurantOptions}
                   />
                 </View>
 
@@ -285,17 +138,17 @@ export function NewBookingModal({
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.sectionLabel")}</ThemedText>
                     <Select
-                      selectedValue={sectionId}
-                      onSelect={handleSectionChange}
-                      options={sectionOptions}
+                      selectedValue={form.sectionId}
+                      onSelect={form.handleSectionChange}
+                      options={form.sectionOptions}
                     />
                   </View>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.tableLabel")}</ThemedText>
                     <Select
-                      selectedValue={tableId}
-                      onSelect={(v) => setTableId(v as number)}
-                      options={tableOptions}
+                      selectedValue={form.tableId}
+                      onSelect={(v) => form.setTableId(v as number)}
+                      options={form.tableOptions}
                     />
                   </View>
                 </View>
@@ -303,26 +156,47 @@ export function NewBookingModal({
                 <View style={styles.fieldRow}>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.dateLabel")}</ThemedText>
-                    <DatePicker selectedDate={date} onSelect={handleDateSelect} allowPast />
+                    <DatePicker
+                      selectedDate={form.date}
+                      onSelect={form.handleDateSelect}
+                      allowPast
+                      maxDaysAhead={ADMIN_MAX_DAYS_AHEAD}
+                    />
                   </View>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.timeLabel")}</ThemedText>
                     <TimePicker
-                      selectedTime={time}
-                      onSelect={setTime}
-                      minTime={getHoursForDate(selectedRestaurant ?? {}, date).open}
-                      maxTime={getHoursForDate(selectedRestaurant ?? {}, date).close}
+                      selectedTime={form.time}
+                      onSelect={form.setTime}
+                      minTime={form.timePickerBounds.min}
+                      maxTime={form.timePickerBounds.max}
+                      mutedBeforeMinutes={form.mutedBeforeMinutes}
                     />
                   </View>
                 </View>
+
+                {form.slotDateTime?.isNextDay && (
+                  <View style={styles.nextDayHintRow}>
+                    <Icon name="moon-outline" size="xs" color={mutedColor} />
+                    <ThemedText
+                      testID="next-day-hint"
+                      style={[styles.nextDayHint, { color: mutedColor }]}
+                    >
+                      {t("common.timePicker.nextDayHint", {
+                        date: fmtDateString(form.slotDateTime.calendarDate),
+                        time: form.slotDateTime.time,
+                      })}
+                    </ThemedText>
+                  </View>
+                )}
 
                 <View style={styles.fieldRow}>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.guestsLabel")}</ThemedText>
                     <Select
-                      selectedValue={seats}
-                      onSelect={(v) => setSeats(v as number)}
-                      options={seatOptions}
+                      selectedValue={form.seats}
+                      onSelect={(v) => form.setSeats(v as number)}
+                      options={form.seatOptions}
                     />
                   </View>
                   <View style={styles.fieldHalf}>
@@ -331,8 +205,8 @@ export function NewBookingModal({
                     </ThemedText>
                     <Input
                       placeholder={t("admin.bookings.form.namePlaceholder")}
-                      value={guestName}
-                      onChangeText={setGuestName}
+                      value={form.guestName}
+                      onChangeText={form.setGuestName}
                       autoCapitalize="words"
                     />
                   </View>
@@ -344,8 +218,8 @@ export function NewBookingModal({
                   </ThemedText>
                   <Input
                     placeholder={t("admin.bookings.form.emailPlaceholder")}
-                    value={email}
-                    onChangeText={setEmail}
+                    value={form.email}
+                    onChangeText={form.setEmail}
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
@@ -355,11 +229,11 @@ export function NewBookingModal({
                   size="md"
                   fullWidth
                   style={styles.submitBtn}
-                  onPress={handleSubmit}
-                  disabled={!isValid || submitting}
-                  loading={submitting}
+                  onPress={form.handleSubmit}
+                  disabled={!form.isValid || form.submitting}
+                  loading={form.submitting}
                 >
-                  {submitting
+                  {form.submitting
                     ? t("admin.bookings.newBookingModal.creating")
                     : t("admin.bookings.newBookingModal.submit")}
                 </Button>
@@ -370,16 +244,16 @@ export function NewBookingModal({
       </Modal>
 
       <ConfirmModal
-        visible={!!capacityWarning}
+        visible={!!form.capacityWarning}
         title={t("admin.bookings.newBookingModal.overCapacityTitle")}
-        message={capacityWarning ?? ""}
+        message={form.capacityWarning ?? ""}
         confirmLabel={t("admin.bookings.newBookingModal.bookAnyway")}
         cancelLabel={t("admin.bookings.goBack")}
         onConfirm={() => {
-          setCapacityWarning(null);
-          doSubmit();
+          form.setCapacityWarning(null);
+          form.doSubmit();
         }}
-        onCancel={() => setCapacityWarning(null)}
+        onCancel={() => form.setCapacityWarning(null)}
       />
     </>
   );

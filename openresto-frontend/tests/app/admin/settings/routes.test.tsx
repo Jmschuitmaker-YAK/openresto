@@ -9,6 +9,7 @@ import EmailSettingsScreen from "@/app/admin/settings/email";
 import AccountSettingsScreen from "@/app/admin/settings/account";
 import UserSettingsScreen from "@/app/admin/settings/users";
 import ApiKeysSettingsScreen from "@/app/admin/settings/api-keys";
+import PluginsSettingsScreen from "@/app/admin/settings/plugins";
 import NativeAppSettingsScreen from "@/app/admin/settings/native-app";
 import EmbedSettingsScreen from "@/app/admin/settings/embed";
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
@@ -81,6 +82,12 @@ jest.mock("@/components/admin/settings/UsersCard", () => ({
 }));
 jest.mock("@/components/admin/settings/ApiKeysCard", () => ({
   ApiKeysCard: stub("ApiKeysCard"),
+}));
+jest.mock("@/components/admin/settings/ApiKeyUsageCard", () => ({
+  ApiKeyUsageCard: stub("ApiKeyUsageCard"),
+}));
+jest.mock("@/components/admin/settings/PluginsCard", () => ({
+  PluginsCard: stub("PluginsCard"),
 }));
 jest.mock("@/components/admin/settings/EmbedOriginsCard", () => ({
   EmbedOriginsCard: stub("EmbedOriginsCard"),
@@ -180,9 +187,14 @@ describe("admin settings routes", () => {
     expect(screen.queryByText("UsersCard")).toBeNull();
   });
 
-  it("shows the API keys card to an Owner", async () => {
+  it("shows the API keys and plugins cards to an Owner", async () => {
     renderWithProviders(<ApiKeysSettingsScreen />, { withAuth: true });
-    await waitFor(() => expect(screen.getByText("ApiKeysCard")).toBeTruthy());
+    await waitFor(() => {
+      expect(screen.getByText("API & Plugins")).toBeTruthy();
+      expect(screen.getByText("ApiKeysCard")).toBeTruthy();
+      expect(screen.getByText("ApiKeyUsageCard")).toBeTruthy();
+      expect(screen.getByText("PluginsCard")).toBeTruthy();
+    });
   });
 
   it("shows the website widget cards to an Owner", async () => {
@@ -236,10 +248,16 @@ describe("admin settings routes", () => {
     await waitFor(() => expect(screen.getByText("NativeAppSetupCard")).toBeTruthy());
   });
 
-  it("redirects a Manager away from the API keys route", async () => {
+  it("redirects a Manager away from the API & Plugins route", async () => {
     asRole("Manager");
     renderWithProviders(<ApiKeysSettingsScreen />, { withAuth: true });
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/account"));
     expect(screen.queryByText("ApiKeysCard")).toBeNull();
+    expect(screen.queryByText("PluginsCard")).toBeNull();
+  });
+
+  it("redirects the legacy /admin/settings/plugins route to API & Plugins", () => {
+    renderWithProviders(<PluginsSettingsScreen />);
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/api-keys");
   });
 });

@@ -169,17 +169,20 @@ describe("localized calendar exports", () => {
   });
 
   it.each([
-    ["nl", "Reservering bij Test Resto"],
-    ["fr", "Réservation chez Test Resto"],
-    ["de", "Reservierung bei Test Resto"],
-    ["es", "Reserva en Test Resto"],
-    ["en", "Reservation at Test Resto"],
-  ])("uses %s for ICS and calendar links", async (language, title) => {
+    ["nl", "Reservering bij Test Resto", "Gasten: 2"],
+    ["fr", "Réservation chez Test Resto", "Convives : 2"],
+    ["de", "Reservierung bei Test Resto", "Gäste: 2"],
+    ["es", "Reserva en Test Resto", "Comensales: 2"],
+    ["en", "Reservation at Test Resto", "Guests: 2"],
+  ])("uses %s for ICS and calendar links", async (language, title, guests) => {
     await i18n.changeLanguage(language);
     expect(buildIcs(input)).toContain(`SUMMARY:${title}`);
     const { googleUrl, outlookUrl } = buildCalendarUrls(input);
     expect(googleUrl).toContain(encodeURIComponent(title));
     expect(outlookUrl).toContain(encodeURIComponent(title));
+    expect(buildIcs(input).replace(/\r\n /g, "")).toContain(guests);
+    expect(new URL(googleUrl).searchParams.get("details")).toContain(guests);
+    expect(new URL(outlookUrl).searchParams.get("body")).toContain(guests);
     expect(buildIcs(input)).toContain("DTSTART:20261010T120000Z");
   });
 });

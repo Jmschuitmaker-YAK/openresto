@@ -7,9 +7,10 @@ import { Platform, View, ActivityIndicator, useWindowDimensions } from "react-na
 import { useTableHold } from "./useTableHold";
 import HoldStatusBanner from "./HoldStatusBanner";
 import { useBookingDock, useHasBookingDock, usePublishBookingDock } from "./BookingDockContext";
-import PopularTimesPicker from "./PopularTimesPicker";
+import { BookingTimesContent } from "./BookingTimesContent";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { getNowInTimezone, formatCurrentTimeInTimezone, isViewerInTimezone } from "@/utils/date";
+import { fmtDateString } from "@/utils/formatters";
 import { isValidEmail } from "@/utils/validation";
 import { groupDisplayName } from "@/utils/tableGroups";
 import { confirm } from "@/utils/confirm";
@@ -19,18 +20,16 @@ import {
   getLastBookingForDate,
   isOpenOnDate,
 } from "@/utils/openingHours";
-import { getRestaurantDate } from "@/utils/restaurantTime";
-import { isWalkInOnlyOnDay, isWalkInOnlyOnDate, walkInDaysLabel } from "@/utils/walkIn";
+import { ServiceDateTime } from "@/utils/serviceDateTime";
+import { isWalkInOnlyOnDay, isWalkInOnlyOnDate } from "@/utils/walkIn";
 import { dateExceptionDates } from "@/utils/dateExceptions";
 import {
   clampPartySize,
   isPartyAboveOnlineMax,
   isPartyBelowOnlineMin,
-  minOnlinePartySize,
   partySizeOptions,
   pickerDaysAhead,
 } from "@/utils/bookingLimits";
-import WalkInNotice from "./WalkInNotice";
 import LargePartyNotice from "./LargePartyNotice";
 import LargePartyNoticeModal from "./LargePartyNoticeModal";
 import { MOBILE_BREAKPOINT } from "@/constants/breakpoints";
@@ -191,6 +190,9 @@ export default function BookingForm({
     partyTooLarge,
   } = useBookingSeating({ restaurant, seats, currentSlot });
 
+  const slotDateTime =
+    date && time ? ServiceDateTime.fromService(date, time, restaurant, timezone) : null;
+
   // The seating pick is the only thing that flows between these two hooks, and it flows one way:
   // useTableHold releases or replaces its hold whenever these params change, so nothing has to
   // reach back into it. The call order is therefore pinned by the tableId/isAutoAssign reads
@@ -208,8 +210,8 @@ export default function BookingForm({
     restaurantId: restaurant.id,
     sections: restaurant.sections,
     tableId,
-    date,
-    time,
+    date: slotDateTime?.calendarDate ?? date,
+    time: slotDateTime?.time ?? time,
     email: customerEmail,
     autoAssign: isAutoAssign,
     autoAssignSectionId,
@@ -257,11 +259,14 @@ export default function BookingForm({
     value: size,
   }));
 
-  const selectedDate = date || getNowInTimezone(timezone).dateStr;
+  const nowInTz = getNowInTimezone(timezone);
+  const selectedDate = date || nowInTz.dateStr;
   const { min: minPickerTime, max: maxPickerTime } = bookingTimePickerBounds({
     ...getHoursForDate(restaurant, selectedDate),
     lastBooking: getLastBookingForDate(restaurant, selectedDate),
   });
+  const hidePastBeforeMinutes =
+    selectedDate === nowInTz.dateStr ? nowInTz.hours * 60 + nowInTz.minutes : undefined;
 
   const isValid =
     !partyTooLarge &&
@@ -308,8 +313,8 @@ export default function BookingForm({
         customerName,
         seats,
         ...seatingPayload(),
-        date,
-        time,
+        date: slotDateTime?.calendarDate ?? date,
+        time: slotDateTime?.time ?? time,
         holdId,
         specialRequests,
       });
@@ -412,6 +417,13 @@ export default function BookingForm({
     />
   );
 
+  const nextDayHint = slotDateTime?.isNextDay
+    ? t("common.timePicker.nextDayHint", {
+        date: fmtDateString(slotDateTime.calendarDate),
+        time: slotDateTime.time,
+      })
+    : undefined;
+
   const sectionField = (
     <SectionField
       sectionId={sectionId}
@@ -496,34 +508,26 @@ export default function BookingForm({
       ? restaurant.bookingSlotIntervalMinutes
       : 30;
 
-  const timesContent = isClosedDay ? (
-    <ThemedText style={[styles.closedDayNotice, { color: colors.error }]}>
-      {t("booking.form.closedDayNotice")}
-    </ThemedText>
-  ) : partyBelowOnlineMin ? (
-    <ThemedText
-      style={[styles.closedDayNotice, { color: colors.muted }]}
-      testID="party-below-min-notice"
-    >
-      {t("booking.form.partyBelowMinNotice", { min: minOnlinePartySize(restaurant) })}
-    </ThemedText>
-  ) : isWalkInDay ? (
-    <WalkInNotice
-      scope="day"
-      daysLabel={walkInDaysLabel(restaurant) ?? undefined}
-      onJoinWaitlist={date === getRestaurantDate(timezone) ? onJoinWaitlist : undefined}
-    />
-  ) : (
-    <PopularTimesPicker
-      slots={availabilitySlots}
-      selectedTime={time}
-      onSelectTime={setTime}
-      selectedDate={date}
+  const timesContent = (
+    <BookingTimesContent
+      restaurant={restaurant}
+      isClosedDay={isClosedDay}
+      partyBelowOnlineMin={partyBelowOnlineMin}
+      isWalkInDay={isWalkInDay}
+      date={date}
+      time={time}
       timezone={timezone}
-      minTime={minPickerTime}
-      maxTime={maxPickerTime}
-      intervalMinutes={slotIntervalMinutes}
-      wrap={isDrawer}
+      availabilitySlots={availabilitySlots}
+      minPickerTime={minPickerTime}
+      maxPickerTime={maxPickerTime}
+      slotIntervalMinutes={slotIntervalMinutes}
+      hidePastBeforeMinutes={hidePastBeforeMinutes}
+      isDrawer={isDrawer}
+      nextDayHint={nextDayHint}
+      errorColor={colors.error}
+      mutedColor={colors.muted}
+      onSelectTime={setTime}
+      onJoinWaitlist={onJoinWaitlist}
     />
   );
 

@@ -26,9 +26,9 @@
   },
   "homepage": "https://github.com/karanshukla/openresto#readme",
   "devDependencies": {
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "husky": "^9.1.7",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.2"
   },
   "overrides": {
     "shell-quote": ">=1.12.0"

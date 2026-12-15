@@ -372,7 +372,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Time",
-      "placeholder": "Select a time"
+      "placeholder": "Select a time",
+      "nextDayHint": "After midnight — this booking is for {{date}} at {{time}}."
     },
     "tabs": {
       "home": "Home"
@@ -745,7 +746,8 @@
         "brand": "Brand",
         "email": "Email",
         "media": "Media",
-        "waitlist": "Waitlist"
+        "waitlist": "Waitlist",
+        "plugins": "Plugins"
       },
       "error": {
         "title": "Something went wrong",
@@ -830,7 +832,20 @@
         "waitlistNotify": "Called a waitlist party",
         "waitlistSeat": "Seated a waitlist party",
         "waitlistRemove": "Removed a waitlist party",
-        "embedSettingsUpdate": "Updated the website widget's allowed sites"
+        "embedSettingsUpdate": "Updated the website widget's allowed sites",
+        "pluginInstall": "Installed plugin",
+        "pluginUpdate": "Updated plugin",
+        "pluginEnable": "Enabled plugin",
+        "pluginDisable": "Disabled plugin",
+        "pluginRotateCredentials": "Rotated plugin credentials",
+        "pluginUninstall": "Uninstalled plugin",
+        "pluginTest": "Queued plugin test event",
+        "pluginReplay": "Replayed plugin delivery",
+        "pluginDeliverySent": "Plugin delivered event",
+        "pluginDeliveryUncertain": "Plugin delivery uncertain",
+        "pluginDeliveryFailed": "Plugin delivery failed",
+        "pluginDeliveryExpired": "Plugin deliveries expired",
+        "pluginAutoPaused": "Auto-paused plugin"
       }
     },
     "bookings": {
@@ -869,8 +884,8 @@
       "timetable": {
         "previousDay": "Previous day",
         "nextDay": "Next day",
-        "jumpToTodayLabel": "{{date}}, jump to today",
-        "tapForToday": "tap for today",
+        "today": "Today",
+        "jumpToToday": "Jump to today",
         "legend": {
           "seatedNow": "Seated now",
           "booked": "Booked",
@@ -1593,7 +1608,7 @@
       "brandIdentity": {
         "title": "Brand Identity",
         "blockedEmptyName": "Not saved: the app name can't be empty.",
-        "blockedInvalidColor": "Not saved: waiting for a full hex colour, like #0a7ea4.",
+        "blockedInvalidColor": "Not saved: waiting for a full hex colour, like #c2562b.",
         "appNameLabel": "App Name",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1602,7 +1617,7 @@
         "subtitleHint": "Tagline shown under the app name. Leave blank for the default text.",
         "primaryColorLabel": "Primary Color",
         "primaryColorOptionLabel": "Primary color {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Favicon Icon",
         "faviconDeselectHint": "{{label}} · tap to deselect"
       },
@@ -2100,8 +2115,8 @@
         "subtitle": "Who can sign in to this admin panel, and as what."
       },
       "apiKeysRoute": {
-        "title": "API Keys",
-        "subtitle": "Keys other services use to call the OpenResto API on your behalf."
+        "title": "API & Plugins",
+        "subtitle": "API keys for external services, plus pull agents and signed webhooks."
       },
       "nativeApp": {
         "route": {
@@ -2310,6 +2325,90 @@
         "previous": "Previous",
         "next": "Next",
         "close": "Close"
+      },
+      "plugins": {
+        "title": "Installed plugins",
+        "subtitle": "Pull-with-lease agents (for local bridges) and signed outbound webhooks. Disabled by default until enabled.",
+        "empty": "No plugins installed yet.",
+        "loadFailed": "Could not load plugins.",
+        "addButton": "Install plugin",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Kitchen Bridge or POS Webhook",
+        "nameRequired": "Plugin name is required.",
+        "descriptionLabel": "Description (optional)",
+        "descriptionPlaceholder": "What this integration does",
+        "transportLabel": "Delivery transport",
+        "transportPull": "Pull agent",
+        "transportWebhook": "Webhook",
+        "webhookUrlLabel": "Webhook URL (HTTPS)",
+        "webhookUrlRequired": "Webhook URL is required for webhook plugins.",
+        "locationLabel": "Location scope",
+        "allLocations": "All locations",
+        "eventsLabel": "Subscribed events",
+        "eventsRequired": "Select at least one event.",
+        "includeGuestPiiLabel": "Include guest contact details",
+        "includeGuestPiiHint": "Grants guests:read so event payloads include customer name, email, and special requests.",
+        "installSubmit": "Install",
+        "installedMessage": "Installed plugin \"{{name}}\". Copy the credentials before closing.",
+        "uninstalledMessage": "Uninstalled plugin \"{{name}}\".",
+        "testButton": "Send test",
+        "testQueued": "Queued test event for \"{{name}}\".",
+        "deliveriesButton": "Deliveries",
+        "rotateButton": "Rotate keys",
+        "uninstallButton": "Uninstall",
+        "toggleEnabledLabel": "Toggle {{name}}",
+        "statusOnline": "Online",
+        "statusOffline": "Offline",
+        "autoPausedBadge": "Auto-paused",
+        "deliveryCounts": "{{pending}} pending · {{problems}} problems",
+        "lastSeen": "Last seen {{date}}",
+        "rotateConfirmTitle": "Rotate plugin credentials?",
+        "rotateConfirmBody": "This revokes the current API key for \"{{name}}\" and retires any in-flight pull jobs as uncertain.",
+        "uninstallConfirmTitle": "Uninstall plugin?",
+        "uninstallConfirmBody": "This removes \"{{name}}\", revokes its API key, and stops all event deliveries.",
+        "deliveriesModalTitle": "Deliveries · {{name}}",
+        "problemsOnlyLabel": "Problems only",
+        "noDeliveries": "No deliveries recorded yet.",
+        "attempts": "{{count}} attempt(s)",
+        "replayButton": "Replay",
+        "replayQueued": "Queued a fresh replay delivery.",
+        "credentialsModal": {
+          "title": "Plugin credentials",
+          "warning": "Copy these credentials now — they are only shown once and cannot be retrieved again.",
+          "apiKeyLabel": "API key (X-API-Key header)",
+          "webhookSecretLabel": "Webhook signing secret (X-OpenResto-Signature)",
+          "doneButton": "Done",
+          "agentConfigLabel": "Sample agent config.json",
+          "setupStepsLabel": "Setup steps"
+        },
+        "catalogTitle": "Built-in plugins",
+        "catalogSubtitle": "Official integrations ready to install with one click, or import any third-party openresto-plugin.json manifest.",
+        "builtInBadge": "Built-in",
+        "installedCountBadge": "{{count}} installed",
+        "catalogInstallButton": "Install from catalog",
+        "installedTitle": "Installed plugins",
+        "configureButton": "Configure",
+        "exportManifestButton": "Export manifest",
+        "importManifestButton": "Import manifest",
+        "updatedMessage": "Updated plugin \"{{name}}\".",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Share this openresto-plugin.json manifest so other OpenResto instances can import the same plugin setup.",
+        "replayConfirmTitle": "Replay this delivery?",
+        "replayConfirmBody": "This creates a new delivery with a fresh ID. For receipt printers, this prints a ticket marked as a reprint.",
+        "importModal": {
+          "title": "Import plugin manifest",
+          "catalogTitle": "Install {{name}}",
+          "subtitle": "Paste an openresto-plugin.json manifest or upload a .json file to validate its scopes and settings before installing.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"my-plugin\", ... }",
+          "validateButton": "Validate manifest",
+          "uploadFileButton": "Choose .json file",
+          "manifestRequired": "Paste or upload a plugin manifest first.",
+          "piiWarning": "This plugin requests guest identity access (names, emails, and special requests)."
+        },
+        "configModal": {
+          "title": "Configure · {{name}}",
+          "saveButton": "Save"
+        }
       }
     },
     "sidebar": {
@@ -2328,7 +2427,7 @@
           "brand": "Brand",
           "emailPush": "Email & Push",
           "users": "Users",
-          "apiKeys": "API Keys",
+          "apiKeys": "API & Plugins",
           "nativeApp": "Native app",
           "account": "Account",
           "waitlist": "Waitlist",
