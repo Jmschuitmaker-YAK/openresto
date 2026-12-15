@@ -27,7 +27,8 @@ export type Capability =
   | "view:audit"
   | "manage:api-keys"
   | "manage:embed"
-  | "manage:printing";
+  | "manage:printing"
+  | "manage:plugins";
 
 const CAPABILITY_ROLES: Record<Capability, readonly string[]> = {
   "manage:users": [ROLES.owner, ROLES.legacyAdmin],
@@ -36,6 +37,7 @@ const CAPABILITY_ROLES: Record<Capability, readonly string[]> = {
   "manage:api-keys": [ROLES.owner, ROLES.legacyAdmin],
   "manage:embed": [ROLES.owner, ROLES.legacyAdmin],
   "manage:printing": [ROLES.owner, ROLES.legacyAdmin],
+  "manage:plugins": [ROLES.owner, ROLES.legacyAdmin],
 };
 
 export function roleCan(role: string | null | undefined, capability: Capability): boolean {

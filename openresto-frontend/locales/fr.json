@@ -372,7 +372,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Heure",
-      "placeholder": "Sélectionner une heure"
+      "placeholder": "Sélectionner une heure",
+      "nextDayHint": "Après minuit — cette réservation est pour le {{date}} à {{time}}."
     },
     "tabs": {
       "home": "Accueil"
@@ -745,7 +746,8 @@
         "brand": "Marque",
         "email": "E-mail",
         "media": "Médias",
-        "waitlist": "Liste d'attente"
+        "waitlist": "Liste d'attente",
+        "plugins": "Plugins"
       },
       "error": {
         "title": "Une erreur est survenue",
@@ -830,7 +832,20 @@
         "waitlistNotify": "A appelé un groupe en attente",
         "waitlistSeat": "A installé un groupe en attente",
         "waitlistRemove": "A retiré un groupe de la liste d'attente",
-        "embedSettingsUpdate": "Sites autorisés du widget mis à jour"
+        "embedSettingsUpdate": "Sites autorisés du widget mis à jour",
+        "pluginInstall": "Plugin installé",
+        "pluginUpdate": "Plugin mis à jour",
+        "pluginEnable": "Plugin activé",
+        "pluginDisable": "Plugin désactivé",
+        "pluginRotateCredentials": "Identifiants du plugin renouvelés",
+        "pluginUninstall": "Plugin désinstallé",
+        "pluginTest": "Événement de test mis en file",
+        "pluginReplay": "Livraison du plugin rejouée",
+        "pluginDeliverySent": "Événement livré par le plugin",
+        "pluginDeliveryUncertain": "Livraison du plugin incertaine",
+        "pluginDeliveryFailed": "Échec de livraison du plugin",
+        "pluginDeliveryExpired": "Livraisons du plugin expirées",
+        "pluginAutoPaused": "Plugin mis en pause automatiquement"
       }
     },
     "bookings": {
@@ -869,8 +884,8 @@
       "timetable": {
         "previousDay": "Jour précédent",
         "nextDay": "Jour suivant",
-        "jumpToTodayLabel": "{{date}}, revenir à aujourd'hui",
-        "tapForToday": "toucher pour aujourd'hui",
+        "today": "Aujourd'hui",
+        "jumpToToday": "Revenir à aujourd'hui",
         "legend": {
           "seatedNow": "Installés",
           "booked": "Réservé",
@@ -1593,7 +1608,7 @@
       "brandIdentity": {
         "title": "Identité de marque",
         "blockedEmptyName": "Non enregistré : le nom de l'application ne peut pas être vide.",
-        "blockedInvalidColor": "Non enregistré : en attente d'une couleur hexadécimale complète, comme #0a7ea4.",
+        "blockedInvalidColor": "Non enregistré : en attente d'une couleur hexadécimale complète, comme #c2562b.",
         "appNameLabel": "Nom de l'application",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1602,7 +1617,7 @@
         "subtitleHint": "Accroche affichée sous le nom de l'application. Laissez vide pour le texte par défaut.",
         "primaryColorLabel": "Couleur principale",
         "primaryColorOptionLabel": "Couleur principale {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Icône du favicon",
         "faviconDeselectHint": "{{label}} · toucher pour désélectionner"
       },
@@ -2100,8 +2115,8 @@
         "subtitle": "Qui peut se connecter à ce panneau d'administration, et avec quel rôle."
       },
       "apiKeysRoute": {
-        "title": "Clés API",
-        "subtitle": "Clés utilisées par d'autres services pour appeler l'API OpenResto en votre nom."
+        "title": "API et plugins",
+        "subtitle": "Clés API pour les services externes, ainsi que les agents pull et les webhooks signés."
       },
       "nativeApp": {
         "route": {
@@ -2310,6 +2325,90 @@
         "previous": "Précédent",
         "next": "Suivant",
         "close": "Fermer"
+      },
+      "plugins": {
+        "title": "Plugins installés",
+        "subtitle": "Agents pull avec bail (pour passerelles locales) et webhooks sortants signés. Désactivés par défaut.",
+        "empty": "Aucun plugin installé pour le moment.",
+        "loadFailed": "Impossible de charger les plugins.",
+        "addButton": "Installer un plugin",
+        "nameLabel": "Nom",
+        "namePlaceholder": "ex. Passerelle cuisine ou Webhook caisse",
+        "nameRequired": "Le nom du plugin est requis.",
+        "descriptionLabel": "Description (facultatif)",
+        "descriptionPlaceholder": "Ce que fait cette intégration",
+        "transportLabel": "Mode de livraison",
+        "transportPull": "Agent pull",
+        "transportWebhook": "Webhook",
+        "webhookUrlLabel": "URL du webhook (HTTPS)",
+        "webhookUrlRequired": "L'URL du webhook est requise pour les plugins webhook.",
+        "locationLabel": "Établissement concerné",
+        "allLocations": "Tous les établissements",
+        "eventsLabel": "Événements abonnés",
+        "eventsRequired": "Sélectionnez au moins un événement.",
+        "includeGuestPiiLabel": "Inclure les coordonnées du client",
+        "includeGuestPiiHint": "Accorde guests:read pour inclure nom, e-mail et demandes spéciales dans les événements.",
+        "installSubmit": "Installer",
+        "installedMessage": "Plugin « {{name}} » installé. Copiez les identifiants avant de fermer.",
+        "uninstalledMessage": "Plugin « {{name}} » désinstallé.",
+        "testButton": "Tester",
+        "testQueued": "Événement de test mis en file pour « {{name}} ».",
+        "deliveriesButton": "Livraisons",
+        "rotateButton": "Renouveler les clés",
+        "uninstallButton": "Désinstaller",
+        "toggleEnabledLabel": "Activer ou désactiver {{name}}",
+        "statusOnline": "En ligne",
+        "statusOffline": "Hors ligne",
+        "autoPausedBadge": "En pause auto",
+        "deliveryCounts": "{{pending}} en attente · {{problems}} problèmes",
+        "lastSeen": "Vu pour la dernière fois {{date}}",
+        "rotateConfirmTitle": "Renouveler les identifiants du plugin ?",
+        "rotateConfirmBody": "La clé API actuelle de « {{name}} » sera révoquée et les tâches pull en cours seront marquées comme incertaines.",
+        "uninstallConfirmTitle": "Désinstaller le plugin ?",
+        "uninstallConfirmBody": "Cela supprime « {{name}} », révoque sa clé API et arrête toutes les livraisons.",
+        "deliveriesModalTitle": "Livraisons · {{name}}",
+        "problemsOnlyLabel": "Problèmes uniquement",
+        "noDeliveries": "Aucune livraison enregistrée pour le moment.",
+        "attempts": "{{count}} tentative(s)",
+        "replayButton": "Rejouer",
+        "replayQueued": "Une nouvelle livraison a été mise en file.",
+        "credentialsModal": {
+          "title": "Identifiants du plugin",
+          "warning": "Copiez ces identifiants maintenant — ils ne sont affichés qu'une seule fois.",
+          "apiKeyLabel": "Clé API (en-tête X-API-Key)",
+          "webhookSecretLabel": "Secret de signature webhook (X-OpenResto-Signature)",
+          "doneButton": "Terminé",
+          "agentConfigLabel": "Exemple de config.json de l'agent",
+          "setupStepsLabel": "Étapes de configuration"
+        },
+        "catalogTitle": "Plugins intégrés",
+        "catalogSubtitle": "Intégrations officielles prêtes à installer en un clic, ou importez n'importe quel manifeste tiers openresto-plugin.json.",
+        "builtInBadge": "Intégré",
+        "installedCountBadge": "{{count}} installé(s)",
+        "catalogInstallButton": "Installer du catalogue",
+        "installedTitle": "Plugins installés",
+        "configureButton": "Configurer",
+        "exportManifestButton": "Exporter le manifeste",
+        "importManifestButton": "Importer un manifeste",
+        "updatedMessage": "Plugin « {{name}} » mis à jour.",
+        "exportModalTitle": "Manifeste · {{name}}",
+        "exportModalHint": "Partagez ce manifeste openresto-plugin.json pour permettre à d'autres instances OpenResto d'importer la même configuration.",
+        "replayConfirmTitle": "Rejouer cette livraison ?",
+        "replayConfirmBody": "Crée une nouvelle livraison avec un nouvel identifiant. Pour une imprimante thermique, un ticket marqué comme réimpression sera imprimé.",
+        "importModal": {
+          "title": "Importer un manifeste de plugin",
+          "catalogTitle": "Installer {{name}}",
+          "subtitle": "Collez un manifeste openresto-plugin.json ou importez un fichier .json pour vérifier ses autorisations et paramètres avant l'installation.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mon-plugin\", ... }",
+          "validateButton": "Valider le manifeste",
+          "uploadFileButton": "Choisir un fichier .json",
+          "manifestRequired": "Collez ou importez d'abord un manifeste de plugin.",
+          "piiWarning": "Ce plugin demande l'accès à l'identité des clients (noms, e-mails et demandes spéciales)."
+        },
+        "configModal": {
+          "title": "Configurer · {{name}}",
+          "saveButton": "Enregistrer"
+        }
       }
     },
     "sidebar": {
@@ -2328,7 +2427,7 @@
           "brand": "Marque",
           "emailPush": "E-mail et push",
           "users": "Utilisateurs",
-          "apiKeys": "Clés API",
+          "apiKeys": "API et plugins",
           "nativeApp": "Application native",
           "account": "Compte",
           "waitlist": "Liste d'attente",

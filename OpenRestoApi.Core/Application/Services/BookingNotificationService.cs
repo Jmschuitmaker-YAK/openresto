@@ -67,7 +67,7 @@ public sealed class BookingNotificationService(
         await _notificationRepository.AddAsync(notification);
         _log.LogInformation("[Notif] BookingCreated saved id={Id}", notification.Id);
 
-        Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
+        Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(booking.RestaurantId);
         string localTime = FormatUtcAsLocalTime(booking.Date, restaurant?.Timezone, _pushLocale);
         await SendPushAsync(
             booking.RestaurantId,
@@ -105,7 +105,7 @@ public sealed class BookingNotificationService(
         await _notificationRepository.AddAsync(notification);
         _log.LogInformation("[Notif] BookingCancelled saved id={Id}", notification.Id);
 
-        Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
+        Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(booking.RestaurantId);
         string localTime = FormatUtcAsLocalTime(booking.Date, restaurant?.Timezone, _pushLocale);
         await SendPushAsync(
             booking.RestaurantId,

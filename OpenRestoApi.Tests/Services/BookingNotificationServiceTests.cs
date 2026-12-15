@@ -65,7 +65,7 @@ public class BookingNotificationServiceTests : IDisposable
     private IRestaurantRepository CreateRestaurantRepository()
     {
         var repository = new Mock<IRestaurantRepository>();
-        repository.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
+        repository.Setup(r => r.FindByIdAsync(It.IsAny<int>()))
             .ReturnsAsync((int id) => _db.Restaurants.Find(id));
         return repository.Object;
     }
@@ -248,6 +248,45 @@ public class BookingNotificationServiceTests : IDisposable
 
         AdminNotification? n = await _db.AdminNotifications.FirstOrDefaultAsync();
         Assert.Equal("Guest", n!.CustomerName);
+    }
+
+    [Theory]
+    [InlineData(false, "Europe/Amsterdam", 1, 15, 11, "Thu 15 Jan at 12:00 PM")]
+    [InlineData(false, "Europe/Amsterdam", 7, 15, 10, "Wed 15 Jul at 12:00 PM")]
+    [InlineData(true, "Europe/Amsterdam", 1, 15, 11, "Thu 15 Jan at 12:00 PM")]
+    [InlineData(true, "Europe/Amsterdam", 7, 15, 10, "Wed 15 Jul at 12:00 PM")]
+    [InlineData(false, "America/New_York", 1, 16, 0, "Thu 15 Jan at 7:00 PM")]
+    [InlineData(true, "Asia/Tokyo", 1, 15, 18, "Fri 16 Jan at 3:00 AM")]
+    [InlineData(false, "UTC", 1, 15, 11, "Thu 15 Jan at 11:00 AM")]
+    [InlineData(true, "Invalid/Timezone", 1, 15, 11, "Thu 15 Jan at 11:00 AM")]
+    public async Task BookingPush_UsesRestaurantLocalTime(
+        bool cancelled, string timezone, int month, int day, int utcHour, string expected)
+    {
+        Restaurant restaurant = await SeedRestaurantAsync(2);
+        restaurant.Timezone = timezone;
+        await _db.SaveChangesAsync();
+        await SeedPushSubscriptionAsync();
+        Booking booking = MakeBooking(restaurantId: 2);
+        booking.Date = new DateTime(2026, month, day, utcHour, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(booking);
+        await _db.SaveChangesAsync();
+
+        string? payload = null;
+        _webPushClientMock
+            .Setup(c => c.SendNotificationAsync(It.IsAny<PushSubscription>(), It.IsAny<string>(), It.IsAny<VapidDetails>(), It.IsAny<CancellationToken>()))
+            .Callback<PushSubscription, string, VapidDetails, CancellationToken>((_, json, _, _) => payload = json)
+            .Returns(Task.CompletedTask);
+
+        BookingNotificationService service = CreateService(ConfiguredVapid());
+        if (cancelled)
+            await service.NotifyBookingCancelledAsync(booking, "Restaurant 2");
+        else
+            await service.NotifyBookingCreatedAsync(booking, "Restaurant 2");
+
+        Assert.NotNull(payload);
+        Assert.Contains(expected, payload);
+        AdminNotification notification = await _db.AdminNotifications.SingleAsync();
+        Assert.Equal(booking.Date, notification.BookingDate);
     }
 
     // ── CheckAndNotifyCapacityAsync ───────────────────────────────────────────
