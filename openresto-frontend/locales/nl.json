@@ -400,6 +400,7 @@
       "cancel_email_required": "Een e-mailadres is verplicht om een reservering te annuleren.",
       "email_fields_required": "Onderwerp en berichttekst zijn verplicht.",
       "email_invalid": "Dit e-mailadres lijkt ongeldig.",
+      "phone_invalid": "Vul een telefoonnummer in met de internationale landcode.",
       "email_send_failed": "Versturen mislukt: {{detail}}",
       "invalid_table_for_restaurant": "Ongeldige tafel voor dit restaurant.",
       "lookup_email_required": "Een e-mailadres is verplicht om een reservering op te zoeken.",

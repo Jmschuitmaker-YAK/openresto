@@ -26,6 +26,7 @@ public static class BookingGuestVisibility
         {
             dto.CustomerName = null;
             dto.CustomerEmail = null;
+            dto.CustomerPhone = null;
         }
         return dto;
     }
@@ -45,6 +46,7 @@ public static class BookingGuestVisibility
         {
             dto.CustomerName = null;
             dto.CustomerEmail = null;
+            dto.CustomerPhone = null;
         }
         return dto;
     }

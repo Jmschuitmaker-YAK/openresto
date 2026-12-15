@@ -382,6 +382,7 @@ public class AdminService(
             EndTime = newStart.AddMinutes(durationMinutes),
             CustomerEmail = req.CustomerEmail,
             CustomerName = req.CustomerName,
+            CustomerPhone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone),
             Seats = req.Seats,
             BookingRef = BookingRefFactory.GenerateFor(table.Section.Restaurant),
         };
@@ -578,6 +579,10 @@ public class AdminService(
         if (req.CustomerName != null)
         {
             booking.CustomerName = string.IsNullOrWhiteSpace(req.CustomerName) ? null : req.CustomerName.Trim();
+        }
+        if (req.CustomerPhone != null)
+        {
+            booking.CustomerPhone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone);
         }
         if (req.SpecialRequests != null)
         {
@@ -1043,6 +1048,7 @@ public class AdminService(
                 dateUtc, endTimeUtc, b.Restaurant?.DefaultBookingDurationMinutes),
             CustomerEmail = b.CustomerEmail,
             CustomerName = b.CustomerName,
+            CustomerPhone = b.CustomerPhone,
             Seats = b.Seats,
             SpecialRequests = b.SpecialRequests,
             BookingRef = b.BookingRef,

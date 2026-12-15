@@ -400,6 +400,7 @@
       "cancel_email_required": "Email is required to cancel a booking.",
       "email_fields_required": "Subject and body are required.",
       "email_invalid": "That email address doesn't look right.",
+      "phone_invalid": "Enter a phone number including its international country code.",
       "email_send_failed": "Failed to send: {{detail}}",
       "invalid_table_for_restaurant": "Invalid table for this restaurant.",
       "lookup_email_required": "Email is required to look up a booking.",

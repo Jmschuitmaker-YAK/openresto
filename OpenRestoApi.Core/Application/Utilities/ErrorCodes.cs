@@ -54,6 +54,7 @@ public static class ErrorCodes
     public const string BookingNoShowBeforeStart = "booking.no_show_before_start";
     public const string BookingPacingFull = "booking.pacing_full";
     public const string BookingEmailInvalid = "booking.email_invalid";
+    public const string BookingPhoneInvalid = "booking.phone_invalid";
     public const string BookingBeyondHorizon = "booking.beyond_horizon";
     public const string BookingTooSoon = "booking.too_soon";
     public const string BookingPartyBelowOnlineMin = "booking.party_below_online_min";
