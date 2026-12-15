@@ -4737,6 +4737,14 @@
               "string"
             ]
           },
+          "customerPhone": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "seats": {
             "maximum": 50,
             "minimum": 1,
@@ -4815,6 +4823,14 @@
             ]
           },
           "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customerPhone": {
+            "maxLength": 32,
+            "minLength": 0,
             "type": [
               "null",
               "string"
@@ -4916,6 +4932,14 @@
           },
           "customerName": {
             "maxLength": 100,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customerPhone": {
+            "maxLength": 32,
             "minLength": 0,
             "type": [
               "null",

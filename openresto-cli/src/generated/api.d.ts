@@ -4971,6 +4971,7 @@ export interface components {
             date?: string;
             customerEmail?: string;
             customerName?: null | string;
+            customerPhone?: null | string;
             /** Format: int32 */
             seats?: number | string;
         };
@@ -4990,6 +4991,7 @@ export interface components {
             seats?: null | number | string;
             customerEmail?: null | string;
             customerName?: null | string;
+            customerPhone?: null | string;
             specialRequests?: null | string;
         };
         /**
@@ -5028,6 +5030,7 @@ export interface components {
             date?: string;
             customerEmail?: null | string;
             customerName?: null | string;
+            customerPhone?: null | string;
             /**
              * Format: int32
              * @description Party size. Bounded to [int BookingLimits.MinSeats, int BookingLimits.MaxSeats] on create.
