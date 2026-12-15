@@ -23,6 +23,14 @@
   ],
   "configSchema": [
     {
+      "key": "collectGuestPhone",
+      "label": "Ask guests for their phone number",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false,
+      "helpText": "Show the optional phone field when this plugin is enabled at the location."
+    },
+    {
       "key": "sendConfirmation",
       "label": "Send booking confirmation",
       "type": "boolean",

@@ -19,7 +19,17 @@ public class RestaurantManagementServiceTests
         new BookingRepository(db),
         new TableGroupRepository(db),
         audit: null,
-        currentUser: currentUser);
+        currentUser: currentUser,
+        pluginRepository: new PluginRepository(db));
+
+    [Fact]
+    public async Task GetByIdAsync_DoesNotCollectPhonesWithoutPlugin()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GetByIdAsync_DoesNotCollectPhonesWithoutPlugin));
+        db.Restaurants.Add(new Restaurant { Id = 1, Name = "Example" });
+        await db.SaveChangesAsync();
+        Assert.False((await CreateService(db).GetByIdAsync(1))!.CollectGuestPhone);
+    }
 
     [Fact]
     public async Task GetScheduleConflictsAsync_ReturnsNull_WhenRestaurantNotFound()
