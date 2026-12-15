@@ -89,7 +89,9 @@ describe("PhoneField", () => {
 
   it("explains invalid international numbers", () => {
     render(<PhoneField value="0612345678" onChange={jest.fn()} />);
-    expect(screen.getByText("Enter a phone number including its international country code.")).toBeTruthy();
+    expect(
+      screen.getByText("Enter a phone number including its international country code.")
+    ).toBeTruthy();
   });
 });
 
