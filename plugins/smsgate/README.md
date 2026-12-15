@@ -1,6 +1,6 @@
 # SMSGate transport (development)
 
-This is the initial standalone Go HTTP transport for an optional Android SMSGate pull agent. It is not yet an installable plugin and does not send reservation notifications. Run `go test ./...` in this directory.
+This development-stage plugin contains a Go SMS transport and an outbound OpenResto pull agent. Import `openresto-plugin.json` manually into the plugin settings. It is not ready for production. Run `go test -race ./...`, `go vet ./...` and `go build ./cmd/openresto-sms-agent` in this directory.
 
 The local `POST /message` endpoint and Basic authentication have been tested against an Android device, including over a private VPN. The custom message ID, expiration and status reconciliation must still be verified against the installed SMSGate API; the automated tests use mock HTTP servers. Pending means accepted into the gateway queue, not delivered.
 
@@ -23,3 +23,16 @@ The local `POST /message` endpoint and Basic authentication have been tested aga
 - Test permissions, screen-off, reboot, VPN connectivity, offline recovery, duplicate prevention, stale events, and existing booking/printing/email behavior before deployment.
 
 No production addresses, telephone numbers or credentials belong in this repository.
+
+## Development agent
+
+Copy config.example.json to a private configuration file and replace the example values. Use an HTTPS OpenResto origin and a private gateway origin. Store the API token and SMSGate password in separate files (0600), owned by the agent user. Use a private, persistent local state directory (0700). Run exactly one agent per installed plugin, on Linux:
+
+```sh
+go build -o openresto-sms-agent ./cmd/openresto-sms-agent
+./openresto-sms-agent /path/to/config.json
+```
+
+Keep sendBookings false initially. Import the manifest, configure a consenting test recipient locally and use the OpenResto plugin Test action. Confirm physical receipt. The plugin API's sent state means acceptance, not carrier delivery: gateway_pending is recorded separately as a reason. The pull agent fetches the latest booking via the scoped bookings API only when explicitly enabled locally and remotely. It checks booking identity, date, party size and cancellation state and skips stale events (15 minutes). Initial booking texts are English only. Do not enable automatic guest messaging until configuration, templates, recipient-abuse safeguards and real-device tests are complete.
+
+The durable attempt journal is written before submission. No message content, phone number or credentials are stored in the journal. An ambiguous attempt is not automatically repeated, even after restart. A manually replayed event is rejected at this stage. No automatic journal pruning or post-submission carrier-status polling yet; use a durable state directory and monitor disk usage. Skipped events are acknowledged as processed using the existing protocol's sent status and a skipped_* reason; a distinct skipped status is a future improvement. Do not interpret these as actual SMS sends.
