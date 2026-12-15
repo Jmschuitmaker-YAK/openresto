@@ -161,6 +161,8 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		}
 		if b.Phone=="" {return outcome{"sent","skipped_no_phone"}}
 		if !e164.MatchString(b.Phone) {return outcome{"uncertain","invalid_phone"}}
+		// Development trial: a booking can only send to the consenting local test number.
+		if b.Phone!=a.cfg.TestRecipient {return outcome{"sent","skipped_test_recipient_only"}}
 		zone,err:=time.LoadLocation(p.Zone)
 		if err!=nil {return outcome{"uncertain","invalid_timezone"}}
 		phone=b.Phone

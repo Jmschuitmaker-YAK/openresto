@@ -121,6 +121,7 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 		json.NewEncoder(w).Encode(Message{ID:b.ID,State:"Pending"})
 	})
 	a.cfg.SendBookings=true
+	a.cfg.TestRecipient="+12025550124"
 	a.now=func()time.Time{return now}
 	d:=testClaim()
 	d.Event="booking.created"
@@ -135,10 +136,12 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	p.Date=start.Format(time.RFC3339Nano)
 	p.Seats=2
 	var changed atomic.Bool
+	var otherRecipient atomic.Bool
 	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.URL.Path!="/api/bookings/12"||r.Header.Get("X-API-Key")!="test-token" {t.Error("incorrect scoped booking request")}
 		b:=booking{ID:12,RestaurantID:3,Ref:"TEST-REF",Date:p.Date,Seats:2,Phone:"+12025550124"}
 		if changed.Load(){b.Cancelled=true}
+		if otherRecipient.Load(){b.Phone="+12025550125"}
 		json.NewEncoder(w).Encode(b)
 	}))
 	defer server.Close()
@@ -151,4 +154,9 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	changed.Store(true)
 	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
 	if r.Reason!="skipped_superseded"||calls.Load()!=before {t.Fatalf("obsolete booking was not skipped: %+v",r)}
+	d.DeliveryRef=strings.Repeat("d",32)
+	changed.Store(false)
+	otherRecipient.Store(true)
+	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
+	if r.Reason!="skipped_test_recipient_only"||calls.Load()!=before {t.Fatalf("unexpected recipient not skipped: %+v",r)}
 }
