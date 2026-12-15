@@ -11,7 +11,7 @@ namespace OpenRestoApi.Infrastructure.Printing;
 public sealed partial class PrintQueueStore(SqliteConnection connection)
 {
     public sealed record Registration(string AgentId, string Token);
-    public sealed record Claim(string Id, string Lease, string Printer, string Text, long? ExpiresAt = null);
+    public sealed record Claim(string Id, string Lease, string Printer, string Text, long? ExpiresAt = null, bool OnlineTakeawayBuzzer = false, bool ReservationBuzzer = false);
     public sealed record ClaimResult(bool Authorized, Claim? Job);
     public sealed record AgentStatus(string AgentId, string Printer, string Locale, bool Enabled, long? LastSeen);
     public sealed record JobStatus(string Id, string AgentId, string Kind, string Status, int Attempts, string? Reason, long CreatedAt, string BookingRef, bool CanReprint, string DocumentType = "reservation");
@@ -279,14 +279,16 @@ public sealed partial class PrintQueueStore(SqliteConnection connection)
                 ORDER BY CASE WHEN Status='leased' THEN 0 ELSE 1 END, Sequence LIMIT 1
             ) AND ((Status='leased' AND LeaseUntil<=$now) OR (Status='queued' AND AvailableAt<=$now))
             AND NOT EXISTS (SELECT 1 FROM PrintJobs WHERE AgentId=$agent AND Status='leased' AND LeaseUntil>$now)
-            RETURNING Id,Printer,Kind,BookingRef,CustomerName,Seats,BookingDate,Timezone,RestaurantName,Locale,SpecialRequests,ReprintOf,DocumentType,PrintText,ExpiresAt
+            RETURNING Id,Printer,Kind,BookingRef,CustomerName,Seats,BookingDate,Timezone,RestaurantName,Locale,SpecialRequests,ReprintOf,DocumentType,PrintText,ExpiresAt,OnlineTakeawayBuzzer,ReservationBuzzer
             """, ("$lease", lease), ("$until", now+120), ("$agent", agent), ("$now", now)))
         using (SqliteDataReader r = cmd.ExecuteReader())
         {
             if (r.Read())
             {
                 job = new Claim(r.GetString(0), lease, r.GetString(1),
-                    r.GetString(12)=="takeaway" ? r.GetString(13) : Receipt(r.GetString(2),r.GetString(3),r.GetString(4),r.GetInt32(5),r.IsDBNull(6) ? null : r.GetString(6),r.GetString(7),r.GetString(8),r.GetString(9),r.GetString(10),!r.IsDBNull(11)),r.IsDBNull(14)?null:r.GetInt64(14));
+                    r.GetString(12)=="takeaway" ? r.GetString(13) : Receipt(r.GetString(2),r.GetString(3),r.GetString(4),r.GetInt32(5),r.IsDBNull(6) ? null : r.GetString(6),r.GetString(7),r.GetString(8),r.GetString(9),r.GetString(10),!r.IsDBNull(11)),r.IsDBNull(14)?null:r.GetInt64(14),
+                    r.GetString(12)=="takeaway" && r.IsDBNull(11) && r.GetInt64(15)==1,
+                    r.GetString(12)=="reservation" && r.GetString(2)=="created" && r.IsDBNull(11) && r.GetInt64(16)==1);
             }
         }
         tx.Commit();

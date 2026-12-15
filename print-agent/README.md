@@ -77,3 +77,25 @@ Generate a preview without credentials, network or printer:
 
 Open the HTML in a browser. It uses the same sanitized layout as printing, but
 is not an exact hardware emulation. It uses fictional booking data only.
+
+### Optional Epson ticket notification
+
+Per configured printer, `onlineTakeawayBuzzer` and `reservationBuzzer` default
+to false. Enable only on a verified Epson TM-T88V with an empty DK connector
+and Option Buzzer set to Do Not Use. Pin 5 also drives a cash drawer. Disable
+both options before changing the cable, hardware or printer target. The
+agent verifies the printer software setting. It cannot detect DK cabling.
+
+The authenticated takeaway producer marks eligible original BAR jobs on
+first publication. The existing booking-insert trigger marks original
+reservation tickets. Tests, reprints, changes, cancellations, reactivations
+and jobs present before the migration have no reservation eligibility. The
+agent retains takeaway expiry checks and expects no takeaway expiry on a
+reservation claim.
+
+A fresh eligible job gets at most one sound attempt after durable local
+`sent` and a successful server acknowledgement. A crash or lost
+acknowledgement can omit the sound. Two 100 ms pulses, spaced about 650 ms
+apart, use an independent bounded connection to the same printer. A buzzer
+failure leaves the receipt bytes, job result and reconciliation unchanged.
+Drain existing jobs with the options off before enabling the notification.

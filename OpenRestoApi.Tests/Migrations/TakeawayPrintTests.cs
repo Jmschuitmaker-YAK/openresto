@@ -13,6 +13,64 @@ public sealed class TakeawayPrintTests:IDisposable
  internal static TakeawayDocument Fixture()=>new(1,"eilanderij-private",901,"179000001",63,DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O"),DateTimeOffset.UtcNow.AddHours(2).ToString("O"),DateTimeOffset.UtcNow.ToString("O"),new("ASTRA TEST Voorbeeld","owner@example.invalid","0600000000"),[new("Wisseltaart",2,425,[new("Stroopwafel",-250),new("Slagroom",90)],"Apart verpakken"),new("Pizza",1,1000,[],"Zonder ui")],1530);
  void Sql(string sql){using var q=c.CreateCommand();q.CommandText=sql;q.ExecuteNonQuery();}
  long Count(string table){using var q=c.CreateCommand();q.CommandText="SELECT COUNT(*) FROM "+table;return (long)q.ExecuteScalar()!;}
+ [Fact]
+ public void BuzzerEligibilityIsFrozenOnFirstPublication()
+ {
+  var legacy=Fixture();
+  var publicOrder=legacy with {OrderId=902};
+  store.EnqueueTakeaway(restaurant,legacy.Source,legacy);
+  Assert.False(store.EnqueueTakeaway(restaurant,legacy.Source,legacy,true).Created);
+  store.EnqueueTakeaway(restaurant,publicOrder.Source,publicOrder,true);
+  Assert.False(store.EnqueueTakeaway(restaurant,publicOrder.Source,publicOrder).Created);
+  var first=store.ClaimNext(token).Job!;
+  Assert.False(first.OnlineTakeawayBuzzer);
+  store.Complete(token,first.Id,first.Lease,"sent",null);
+  var second=store.ClaimNext(token).Job!;
+  Assert.True(second.OnlineTakeawayBuzzer);
+  store.Complete(token,second.Id,second.Lease,"sent",null);
+  Assert.False(store.QueueReprint(restaurant,second.Id));
+  Assert.Null(store.ClaimNext(token).Job);
+ }
+ [Fact]
+ public void OnlyNewOriginalReservationTicketCanBuzz()
+ {
+  store.SetEnabled(restaurant,true);
+  Assert.True(store.QueueTest(restaurant));
+  var test=store.ClaimNext(token).Job!;
+  Assert.False(test.ReservationBuzzer);
+  store.Complete(token,test.Id,test.Lease,"sent",null);
+
+  var booking=new Booking{RestaurantId=restaurant,BookingRef="buzzer-fixture",CustomerName="Fixture",Seats=2,Date=DateTime.UtcNow.AddHours(2)};
+  db.Bookings.Add(booking);
+  db.SaveChanges();
+  var original=store.ClaimNext(token).Job!;
+  Assert.True(original.ReservationBuzzer);
+  Assert.False(original.OnlineTakeawayBuzzer);
+  Assert.Null(original.ExpiresAt);
+  store.Complete(token,original.Id,original.Lease,"sent",null);
+  Assert.True(store.QueueReprint(restaurant,original.Id));
+  var reprint=store.ClaimNext(token).Job!;
+  Assert.Contains("HERDRUK",reprint.Text);
+  Assert.False(reprint.ReservationBuzzer);
+  store.Complete(token,reprint.Id,reprint.Lease,"sent",null);
+
+  booking.Seats=3;
+  db.SaveChanges();
+  var changed=store.ClaimNext(token).Job!;
+  Assert.False(changed.ReservationBuzzer);
+  store.Complete(token,changed.Id,changed.Lease,"sent",null);
+
+  booking.IsCancelled=true;
+  db.SaveChanges();
+  var cancelled=store.ClaimNext(token).Job!;
+  Assert.False(cancelled.ReservationBuzzer);
+  store.Complete(token,cancelled.Id,cancelled.Lease,"sent",null);
+
+  booking.IsCancelled=false;
+  db.SaveChanges();
+  var reopened=store.ClaimNext(token).Job!;
+  Assert.False(reopened.ReservationBuzzer);
+ }
  [Fact]public void FullDocument_Replay_Retention_Conflict_NoBooking()
  {
   var d=Fixture();var first=store.EnqueueTakeaway(restaurant,d.Source,d);Assert.True(first.Created);Assert.Equal(first.Job,store.EnqueueTakeaway(restaurant,d.Source,d).Job);Assert.Equal(0,Count("Bookings"));
@@ -55,7 +113,7 @@ public sealed class TakeawayPrintTests:IDisposable
   context.Restaurants.Add(new Restaurant{Name="Upgrade fixture",Timezone="Europe/Amsterdam"});context.SaveChanges();int rid=context.Restaurants.Single().Id;
   using(var q=connection.CreateCommand()){q.CommandText="INSERT INTO PrintAgents(Id,RestaurantId,TokenHash,Printer,Locale) VALUES('old-agent',$r,'old-hash','bar','nl');INSERT INTO PrintJobs(Id,AgentId,RestaurantId,Kind,BookingRef,CustomerName,Seats,Timezone,RestaurantName,Printer,Locale,CreatedAt,AvailableAt) VALUES('old-job','old-agent',$r,'test','','',0,'Europe/Amsterdam','Old fixture','bar','nl',unixepoch(),unixepoch());";q.Parameters.AddWithValue("$r",rid);q.ExecuteNonQuery();}
   context.Database.Migrate();var upgraded=new PrintQueueStore(connection);Assert.Equal("old-agent",upgraded.GetAgent(rid)!.AgentId);var job=Assert.Single(upgraded.GetJobs(rid));Assert.Equal("old-job",job.Id);Assert.Equal("reservation",job.DocumentType);Assert.True(upgraded.QueueTest(rid));
-  using var cmd=connection.CreateCommand();cmd.CommandText="SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('PrintBookingCreated','PrintBookingUpdated')";Assert.Equal(2L,cmd.ExecuteScalar());
+  using var cmd=connection.CreateCommand();cmd.CommandText="SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('PrintBookingCreated','PrintBookingUpdated')";Assert.Equal(2L,cmd.ExecuteScalar());cmd.CommandText="SELECT ReservationBuzzer FROM PrintJobs WHERE Id='old-job'";Assert.Equal(0L,cmd.ExecuteScalar());
  }
  [Fact]public void SharedContractFixtureRendersAndOversizeCannotQueue()
  {
