@@ -6579,6 +6579,9 @@
           "guestsSelectSeating": {
             "type": "boolean"
           },
+          "collectGuestPhone": {
+            "type": "boolean"
+          },
           "bookingRefFormat": {
             "type": "string",
             "description": "Format of references minted for new bookings: \u0022AlphaNumeric\u0022 or \u0022Numeric\u0022."

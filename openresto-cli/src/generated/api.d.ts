@@ -5542,6 +5542,7 @@ export interface components {
             /** @description False when guests choose only a section and the server picks the table. */
             guestsChooseTable?: boolean;
             guestsSelectSeating?: boolean;
+            collectGuestPhone?: boolean;
             /** @description Format of references minted for new bookings: "AlphaNumeric" or "Numeric". */
             bookingRefFormat?: string;
             /** @description Dates that depart from the weekly schedule, earliest first. Empty when none. */
