@@ -2330,6 +2330,13 @@
         "close": "Cerrar"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Aceptado por la pasarela",
+          "sent": "Enviado",
+          "delivered": "Entregado",
+          "skipped": "Omitido",
+          "failed": "Fallido"
+        },
         "title": "Plugins instalados",
         "subtitle": "Agentes pull con reserva (para puentes locales) y webhooks salientes firmados. Desactivados por defecto.",
         "empty": "Aún no hay plugins instalados.",

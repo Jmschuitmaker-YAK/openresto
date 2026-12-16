@@ -2330,6 +2330,13 @@
         "close": "Schließen"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Vom Gateway angenommen",
+          "sent": "Gesendet",
+          "delivered": "Zugestellt",
+          "skipped": "Übersprungen",
+          "failed": "Fehlgeschlagen"
+        },
         "title": "Installierte Plugins",
         "subtitle": "Pull-Agenten mit Lease (für lokale Bridges) und signierte ausgehende Webhooks. Standardmäßig deaktiviert.",
         "empty": "Noch keine Plugins installiert.",

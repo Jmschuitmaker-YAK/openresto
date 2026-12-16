@@ -50,7 +50,7 @@ func TestAgentTestDeliveryAndJournal(t *testing.T) {
 func TestAgentAmbiguousAttemptNeverResends(t *testing.T) {
 	var calls atomic.Int32
 	a:=testAgent(t,func(w http.ResponseWriter,r *http.Request){
-		calls.Add(1)
+		if r.Method == http.MethodPost { calls.Add(1) }
 		w.WriteHeader(http.StatusServiceUnavailable)
 	})
 	d:=testClaim()
@@ -159,4 +159,20 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	otherRecipient.Store(true)
 	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
 	if r.Reason!="skipped_test_recipient_only"||calls.Load()!=before {t.Fatalf("unexpected recipient not skipped: %+v",r)}
+}
+
+func TestAgentRecoversGatewayStateAfterInterruptedSubmission(t *testing.T) {
+	d := testClaim()
+	a := testAgent(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/message/"+d.DeliveryRef {
+			t.Error("attempted to resubmit an interrupted delivery")
+		}
+		json.NewEncoder(w).Encode(Message{ID: d.DeliveryRef, State: "Delivered"})
+	})
+	if err := writeNew(filepath.Join(a.cfg.StateDir, d.DeliveryRef+".attempt"), []byte("attempted")); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.process(context.Background(), d, false, nil, nil); got != (outcome{"sent", "gateway_delivered"}) {
+		t.Fatalf("unexpected result %+v", got)
+	}
 }

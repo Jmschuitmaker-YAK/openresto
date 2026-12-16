@@ -37,7 +37,7 @@ Keep sendBookings false initially. Import the manifest, configure a consenting t
 
 For a rehearsal on an internal Docker network, run the agent on the Docker host. Use a loopback-only TLS reverse proxy to the rehearsal container and trust its certificate only in the agent process (for example via `SSL_CERT_FILE` on Linux). Keep remote OpenResto connections on HTTPS. Route only the plugin pull endpoints and the scoped booking lookup through the rehearsal proxy. The host can reach the Android Local Server via an encrypted private network.
 
-The durable attempt journal is written before submission. No message content, phone number or credentials are stored in the journal. An ambiguous attempt is not automatically repeated, even after restart. The result reason distinguishes a gateway connection failure, an HTTP status, and an invalid gateway response. Check gateway status for the original delivery reference and confirm receipt before initiating a separate test. A manually replayed event is rejected at this stage. No automatic journal pruning or post-submission carrier-status polling yet; use a durable state directory and monitor disk usage. Skipped events are acknowledged as processed using the existing protocol's sent status and a skipped_* reason; a distinct skipped status is a future improvement. Do not interpret these as actual SMS sends.
+The durable attempt journal is written before submission. No message content, phone number or credentials are stored in the journal. An ambiguous attempt is not automatically repeated, even after restart. The result reason distinguishes a gateway connection failure, an HTTP status, and an invalid gateway response. Check gateway status for the original delivery reference and confirm receipt before initiating a separate test. A manually replayed event is rejected at this stage. The agent prunes delivery journal files after seven days. Use persistent local storage. An attempt marker with no result allows a read-only gateway lookup by message ID after restart. A failed lookup leaves the outcome uncertain. The agent does not continuously poll carrier status. Skipped events are acknowledged as processed using the existing protocol's sent status and a skipped_* reason; a distinct skipped status is a future improvement. Do not interpret these as actual SMS sends.
 
 ## Message templates
 
@@ -53,3 +53,33 @@ The plugin locale controls the defaults for confirmations, changes and cancellat
 6. Verify that a different phone number receives nothing, and that stopping the agent does not block reservations. Disable the plugin and set sendBookings false after the trial. Keep the durable state directory intact; do not delete it to force retries.
 
 The initial test build deliberately restricts booking sends to one configured test number. Public guest delivery requires a separate recipient-abuse design and approval. The existing journal prevents automatic repeats after an uncertain submission; it does not prove carrier delivery. An international input with example is supported; a country-code selector is not required for this controlled trial and remains future UX work.
+
+
+## Linux service and operations
+
+Install the binary at `/usr/local/bin/openresto-sms-agent` and the supplied unit at
+`/etc/systemd/system/openresto-sms-agent.service`. Put `config.json`, `token` and `password`
+in `/etc/openresto-sms` as root-owned files with mode 0600. Set `stateDir` to
+`/var/lib/openresto-sms`. Systemd loads the files as service credentials and provisions
+the private state directory. Run `sudo systemctl enable --now openresto-sms-agent`.
+Use `journalctl -u openresto-sms-agent` for connectivity errors. Keep the state directory
+during upgrades and restarts. Stop the service before updating the binary.
+
+The rolling limits are five attempts per recipient and 100 total each day.
+Test, booking and ambiguous attempts all count. Use one agent per gateway, or share
+the same persistent local state directory across that gateway's agents so the limits
+are shared. Rate limiting skips the notification and leaves the reservation intact.
+The budget stores keyed recipient hashes rather than phone numbers. A missing or
+unreadable budget after a failed write should be investigated before resuming.
+Avoid deleting the state directory to clear a limit or retry an uncertain send.
+
+In the delivery list, queued means awaiting an agent, and the shared plugin protocol
+uses sent for acknowledged deliveries. Read the reason with the status. A
+`skipped_*` reason means the agent made no SMS request. Gateway pending and processed
+mean the gateway accepted the message. Gateway sent and delivered are device or carrier
+reports. Verify handset receipt separately during a trial. A gateway failure or
+unknown response needs operator investigation before another send.
+
+Booking update SMS are sent for changed reservation times, party sizes or restaurants
+through the admin edit flow. Internal table and note edits, extensions of the
+internal end time and unchanged saves are excluded.

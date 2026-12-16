@@ -597,7 +597,10 @@ public class AdminService(
         // Reloaded through the eager-loading read so the DTO carries the updated names.
         Booking? reloaded = await _bookingRepository.GetByIdAsync(id);
         Booking published = reloaded ?? booking;
-        await _pluginEvents.PublishBookingUpdatedAsync(published, published.Restaurant);
+        bool guestDetailsChanged = before.Date != published.Date
+            || before.Seats != published.Seats
+            || before.RestaurantId != published.RestaurantId;
+        await _pluginEvents.PublishBookingUpdatedAsync(published, published.Restaurant, guestDetailsChanged);
         return ToDetailDto(published);
     }
 

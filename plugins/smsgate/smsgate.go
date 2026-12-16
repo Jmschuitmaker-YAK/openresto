@@ -77,6 +77,24 @@ func (c *Client) Submit(ctx context.Context, id, phone, message string, validUnt
 	if err != nil {
 		return Message{}, errors.New("could not construct gateway request")
 	}
+	return c.readMessage(req, id)
+}
+
+// Status checks the original attempt without issuing another submission.
+func (c *Client) Status(ctx context.Context, id string) (Message, error) {
+	if !messageID.MatchString(id) {
+		return Message{}, errors.New("invalid message ID")
+	}
+	u := *c.base
+	u.Path = "/message/" + id
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return Message{}, errors.New("could not construct gateway status request")
+	}
+	return c.readMessage(req, id)
+}
+
+func (c *Client) readMessage(req *http.Request, id string) (Message, error) {
 	req.SetBasicAuth(c.username, c.password)
 	req.Header.Set("Content-Type", "application/json")
 	res, err := c.http.Do(req)

@@ -2330,6 +2330,13 @@
         "close": "Sluiten"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Geaccepteerd door gateway",
+          "sent": "Verstuurd",
+          "delivered": "Afgeleverd",
+          "skipped": "Overgeslagen",
+          "failed": "Mislukt"
+        },
         "title": "Geïnstalleerde plugins",
         "subtitle": "Pull-agents met lease (voor lokale bridges) en ondertekende uitgaande webhooks. Standaard uitgeschakeld.",
         "empty": "Nog geen plugins geïnstalleerd.",

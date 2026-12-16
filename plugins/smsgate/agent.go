@@ -73,6 +73,7 @@ type Agent struct {
 	http *http.Client
 	gateway *Client
 	now func() time.Time
+	nextJournalCleanup time.Time
 }
 
 // NewAgent creates an outbound HTTPS pull agent. Keep exactly one instance per
@@ -132,7 +133,16 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		if json.Unmarshal(b,&r)==nil && (r.Status=="sent" || r.Status=="uncertain") {return r}
 		return outcome{"uncertain","journal_unreadable"}
 	} else if !os.IsNotExist(err) {return outcome{"uncertain","journal_unreadable"}}
-	if _,err:=os.Lstat(path+".attempt"); err==nil || !os.IsNotExist(err) {return outcome{"uncertain","previous_attempt"}}
+	if _,err:=os.Lstat(path+".attempt"); err==nil {
+		if d.Expires.After(a.now().Add(15*time.Second)) {
+			if message,err:=a.gateway.Status(ctx,d.DeliveryRef); err==nil {
+				return gatewayOutcome(message)
+			}
+		}
+		return outcome{"uncertain","previous_attempt"}
+	} else if !os.IsNotExist(err) {
+		return outcome{"uncertain","journal_unreadable"}
+	}
 	if d.Replay {return outcome{"uncertain","manual_replay_not_supported"}}
 	now:=a.now()
 	if d.Occurred.IsZero() || d.Occurred.Before(now.Add(-15*time.Minute)) || d.Occurred.After(now.Add(time.Minute)) {
@@ -175,6 +185,9 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 	if !until.After(a.now()) || !d.Expires.After(a.now().Add(15*time.Second)) {
 		return outcome{"retry","lease_or_message_expiring"}
 	}
+	allowed,err:=reserveSend(a.cfg.StateDir,phone,a.now())
+	if err!=nil {return outcome{"retry","send_budget_unavailable"}}
+	if !allowed {return outcome{"sent","skipped_send_budget"}}
 	if err:=writeNew(path+".attempt",[]byte("attempted\n")); err!=nil {
 		if os.IsExist(err) {return outcome{"uncertain","previous_attempt"}}
 		return outcome{"retry","journal_write_failed"}
@@ -187,17 +200,25 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		r.Reason = string(submitErr)
 	}
 	if err==nil {
-		switch strings.ToLower(m.State) {
-		case "pending","processed","sent","delivered":
-			// Plugin protocol "sent" means remote acceptance, not carrier delivery.
-			r=outcome{"sent","gateway_"+strings.ToLower(m.State)}
-		default: r=outcome{"uncertain","gateway_other_state"}
-		}
+		r=gatewayOutcome(m)
 	}
 	b,_:=json.Marshal(r)
 	if err:=writeNew(path+".result",b); err!=nil {return outcome{"uncertain","journal_commit_failed"}}
 	if err:=syncDir(a.cfg.StateDir); err!=nil {return outcome{"uncertain","journal_sync_failed"}}
 	return r
+}
+
+func gatewayOutcome(message Message) outcome {
+	state := strings.ToLower(message.State)
+	switch state {
+	case "pending", "processed", "sent", "delivered":
+		// The shared pull protocol "sent" acknowledges gateway acceptance.
+		return outcome{"sent", "gateway_" + state}
+	case "failed":
+		return outcome{"uncertain", "gateway_failed"}
+	default:
+		return outcome{"uncertain", "gateway_other_state"}
+	}
 }
 
 func parseBookingDate(value string) (time.Time,error) {
@@ -222,6 +243,14 @@ func syncDir(path string) error {
 
 // Tick processes at most one leased event. No booking is blocked by this worker.
 func (a *Agent) Tick(ctx context.Context) error {
+	now := a.now()
+	if !now.Before(a.nextJournalCleanup) {
+		if err := pruneJournal(a.cfg.StateDir, now); err != nil {
+			return errors.New("SMS journal maintenance failed")
+		}
+		a.nextJournalCleanup = now.Add(time.Hour)
+	}
+
 	var self struct {
 		Transport string `json:"transport"`
 		Enabled bool `json:"enabled"`

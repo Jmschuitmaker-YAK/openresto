@@ -2330,6 +2330,13 @@
         "close": "Fermer"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Accepté par la passerelle",
+          "sent": "Envoyé",
+          "delivered": "Distribué",
+          "skipped": "Ignoré",
+          "failed": "Échec"
+        },
         "title": "Plugins installés",
         "subtitle": "Agents pull avec bail (pour passerelles locales) et webhooks sortants signés. Désactivés par défaut.",
         "empty": "Aucun plugin installé pour le moment.",

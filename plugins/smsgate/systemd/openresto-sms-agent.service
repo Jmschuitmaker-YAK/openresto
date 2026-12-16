@@ -1,0 +1,25 @@
+[Unit]
+Description=OpenResto SMSGate pull agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=openresto-sms
+StateDirectoryMode=0700
+LoadCredential=config.json:/etc/openresto-sms/config.json
+LoadCredential=token:/etc/openresto-sms/token
+LoadCredential=password:/etc/openresto-sms/password
+ExecStart=/usr/local/bin/openresto-sms-agent %d/config.json
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

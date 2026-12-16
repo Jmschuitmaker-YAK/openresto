@@ -2330,6 +2330,13 @@
         "close": "Close"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Accepted by gateway",
+          "sent": "Sent",
+          "delivered": "Delivered",
+          "skipped": "Skipped",
+          "failed": "Failed"
+        },
         "title": "Installed plugins",
         "subtitle": "Pull-with-lease agents (for local bridges) and signed outbound webhooks. Disabled by default until enabled.",
         "empty": "No plugins installed yet.",

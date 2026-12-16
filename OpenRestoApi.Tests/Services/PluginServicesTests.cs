@@ -25,6 +25,32 @@ public sealed class PluginServicesTests
         public string Decrypt(string cipherText) => cipherText.StartsWith("enc:", StringComparison.Ordinal) ? cipherText[4..] : cipherText;
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task Publisher_FiltersInternalUpdatesOnlyForSms(bool guestDetailsChanged, int expected)
+    {
+        const string events = """["booking.updated"]""";
+        var plugins = new Mock<IPluginRepository>();
+        plugins.Setup(r => r.GetEnabledForRestaurantAsync(1)).ReturnsAsync([
+            new Plugin { Id = 1, ManifestId = BuiltInPluginCatalog.SmsGateId, EventsJson = events },
+            new Plugin { Id = 2, EventsJson = events },
+        ]);
+        var deliveries = new Mock<IPluginDeliveryRepository>();
+        var publisher = new PluginEventPublisher(plugins.Object, deliveries.Object,
+            Mock.Of<IRestaurantRepository>(), new FakeClock(DateTime.UtcNow),
+            NullLogger<PluginEventPublisher>.Instance);
+
+        await publisher.PublishBookingUpdatedAsync(
+            new Booking { Id = 7, RestaurantId = 1, BookingRef = "fixture" },
+            new Restaurant { Id = 1, Name = "Fixture", Timezone = "UTC" },
+            guestDetailsChanged);
+
+        deliveries.Verify(r => r.AddRangeAsync(It.Is<IEnumerable<PluginDelivery>>(rows =>
+            rows.Count() == expected && rows.Any(row => row.PluginId == 2)
+            && rows.Any(row => row.PluginId == 1) == guestDetailsChanged)), Times.Once);
+    }
+
     [Fact]
     public void WebhookSignature_SignsAndVerifiesValidPayload_AndRejectsTamperedOrExpired()
     {
