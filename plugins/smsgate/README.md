@@ -8,10 +8,11 @@ The local `POST /message` endpoint and Basic authentication have been tested aga
 
 1. Install SMSGate from https://sms-gate.app/.
 2. Grant SMS permission. If the option is disabled, open Android app info and, if available, choose Allow restricted settings for SMSGate only. Return to permissions and enable SMS. Vendor/version menus vary.
-3. Disable battery optimization for SMSGate in its system settings. Enable Start on boot. Test screen-off and reboot behavior.
-4. Enable Local Server and start the service. Record its origin, username and password. Use unique strong credentials; no cloud server is needed.
-5. Keep the endpoint private. Use a reserved local IP or stable VPN IP/hostname (e.g. Tailscale). Never expose a plain HTTP Basic-auth endpoint publicly. Verify connectivity from the actual agent runtime.
-6. Send a test to an explicitly configured consenting recipient and confirm receipt before enabling automation.
+3. Turn off RCS on the gateway phone in **Google Messages → Messages settings → RCS chats**. SMSGate receives carrier SMS replies. Verify an incoming SMS appears in **SMSGate → Messages → Incoming** before enabling reservation SMS, and check that the sender's compose box says **Text message (SMS)** during the STOP trial. [SMSGate RCS support](https://docs.sms-gate.app/faq/general/)
+4. Disable battery optimization for SMSGate in its system settings. Enable Start on boot. Test screen-off and reboot behavior.
+5. Enable Local Server and start the service. Record its origin, username and password. Use unique strong credentials; no cloud server is needed.
+6. Keep the endpoint private. Use a reserved local IP or stable VPN IP/hostname (e.g. Tailscale). Never expose a plain HTTP Basic-auth endpoint publicly. Verify connectivity from the actual agent runtime.
+7. Send a test to an explicitly configured consenting recipient and confirm receipt before enabling automation.
 
 ## Integration checklist
 
@@ -43,7 +44,7 @@ The durable attempt journal is written before submission. No message content, ph
 
 The agent uses predefined localized booking notifications and includes instructions to reply STOP. Older installations may still display custom template fields. The updated agent ignores those fields. Update the installed manifest during the rehearsal upgrade.
 
-Use a dedicated SMSGate SIM and enable incoming SMS in Local Server mode. The agent checks the authenticated `GET /inbox` endpoint before sending and stores keyed suppression records in its private state directory. Keep that directory intact across upgrades. The inbox must return a complete SMS list of at most 500 entries. An unavailable or oversized inbox pauses SMS without affecting reservations. Review inbox size and keep it within the limit. A STOP sender must appear in international format.
+Use a dedicated SMSGate SIM and enable incoming SMS in Local Server mode. The agent checks the authenticated `GET /inbox` endpoint before sending and stores keyed suppression records in its private state directory. Keep that directory intact across upgrades. The inbox must return a complete SMS list of at most 500 entries. An unavailable or oversized inbox pauses SMS without affecting reservations. Review inbox size and keep it within the limit. A STOP sender must appear in international format. The first standalone word in the reply must be STOP. A short explanation after STOP is allowed.
 
 Public reservations require an explicit, unchecked SMS opt-in. Changing the stored contact number revokes existing consent. The intake limit allows five new SMS opt-ins per IP per hour in each backend process. Set `BookingSms__TrustedProxies__0` to the immediate trusted reverse proxy IP if it appends the true socket peer to X-Forwarded-For. Without this setting, the limiter uses the socket peer and users behind the proxy share its budget. Disabling the SMS plugin retires queued and leased items and the agent rechecks the plugin immediately before sending booking SMS. Messages already submitted to Android cannot be recalled by this switch.
 

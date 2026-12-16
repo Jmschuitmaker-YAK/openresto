@@ -28,7 +28,7 @@ func inboxTestAgent(t *testing.T, handler http.HandlerFunc) *Agent {
 }
 
 func TestSTOPPersistsAcrossAgentRestart(t *testing.T) {
-	var inbox string = `[{"sender":"0031 6 00000001","contentPreview":" stop "}]`
+	var inbox string = `[{"sender":"0031 6 00000001","contentPreview":" stop please "}]`
 	a := inboxTestAgent(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/inbox" {
 			t.Error("unexpected gateway request")
@@ -60,5 +60,18 @@ func TestIncompleteInboxFailsClosed(t *testing.T) {
 	})
 	if _, err := a.checkSuppression(context.Background(), "+31600000001"); err == nil {
 		t.Fatal("incomplete inbox accepted")
+	}
+}
+
+func TestStopCommandRequiresStandaloneFirstWord(t *testing.T) {
+	for _, text := range []string{"STOP", " stop please ", "STOP\nno more"} {
+		if !isStopCommand(text) {
+			t.Errorf("missed STOP command: %q", text)
+		}
+	}
+	for _, text := range []string{"", "stopwatch", "please STOP"} {
+		if isStopCommand(text) {
+			t.Errorf("unexpected STOP command: %q", text)
+		}
 	}
 }

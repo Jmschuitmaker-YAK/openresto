@@ -76,6 +76,12 @@ func nilIfNotExist(err error) error {
 	return err
 }
 
+// A leading STOP also accepts a recipient's explanation after the command.
+func isStopCommand(body string) bool {
+	words := strings.Fields(body)
+	return len(words) != 0 && strings.EqualFold(words[0], "STOP")
+}
+
 func (c *Client) stopSenders(ctx context.Context) ([]string, error) {
 	u := *c.base
 	u.Path = "/inbox"
@@ -97,7 +103,7 @@ func (c *Client) stopSenders(ctx context.Context) ([]string, error) {
 	const maxBody = 1024 * 1024
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
 	var items []struct {
-		Sender         string `json:"sender"`
+		Sender         string  `json:"sender"`
 		ContentPreview *string `json:"contentPreview"`
 	}
 	if err != nil || len(body) > maxBody || json.Unmarshal(body, &items) != nil || items == nil || len(items) != total {
@@ -108,7 +114,7 @@ func (c *Client) stopSenders(ctx context.Context) ([]string, error) {
 		if item.ContentPreview == nil {
 			return nil, errors.New("SMS inbox content unavailable")
 		}
-		if strings.EqualFold(strings.TrimSpace(*item.ContentPreview), "STOP") {
+		if isStopCommand(*item.ContentPreview) {
 			phone := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(item.Sender)
 			if strings.HasPrefix(phone, "00") {
 				phone = "+" + phone[2:]
