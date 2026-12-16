@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using OpenRestoApi.Core.Application.DTOs;
 using OpenRestoApi.Core.Application.Exceptions;
 using OpenRestoApi.Core.Application.Interfaces;
@@ -12,14 +13,52 @@ namespace OpenRestoApi.Tests.Services;
 
 public class RestaurantManagementServiceTests
 {
-    private static RestaurantManagementService CreateService(AppDbContext db, ICurrentUserService? currentUser = null) => new(
+    private static RestaurantManagementService CreateService(AppDbContext db, ICurrentUserService? currentUser = null, IPluginRepository? plugins = null) => new(
         new RestaurantRepository(db),
         new SectionRepository(db),
         new TableRepository(db),
         new BookingRepository(db),
         new TableGroupRepository(db),
         audit: null,
-        currentUser: currentUser);
+        currentUser: currentUser,
+        pluginRepository: plugins);
+
+    [Fact]
+    public async Task GetByIdAsync_DoesNotCollectPhonesWithoutPlugin()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GetByIdAsync_DoesNotCollectPhonesWithoutPlugin));
+        db.Restaurants.Add(new Restaurant { Id = 1, Name = "Example" });
+        await db.SaveChangesAsync();
+        Assert.False((await CreateService(db).GetByIdAsync(1))!.CollectGuestPhone);
+    }
+
+    [Fact]
+    public async Task GuestPhoneCollection_IsScopedToEnabledPluginLocation()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GuestPhoneCollection_IsScopedToEnabledPluginLocation));
+        db.Restaurants.AddRange(new Restaurant { Id = 1, Name = "First" }, new Restaurant { Id = 2, Name = "Second" });
+        await db.SaveChangesAsync();
+
+        var plugin = new Plugin
+        {
+            Enabled = true,
+            ManifestId = BuiltInPluginCatalog.SmsGateId,
+            RestaurantId = 1,
+            ConfigJson = """{"collectGuestPhone":true}""",
+            ApiKey = new AdminApiKey { ScopesJson = """[{"resource":"guests","access":"read"}]""" },
+        };
+        var plugins = new Mock<IPluginRepository>();
+        plugins.Setup(p => p.GetEnabledForRestaurantAsync(null)).ReturnsAsync(new List<Plugin> { plugin });
+        plugins.Setup(p => p.GetEnabledForRestaurantAsync(1)).ReturnsAsync(new List<Plugin> { plugin });
+        plugins.Setup(p => p.GetEnabledForRestaurantAsync(2)).ReturnsAsync(new List<Plugin>());
+        var svc = CreateService(db, plugins: plugins.Object);
+
+        Assert.True((await svc.GetByIdAsync(1))!.CollectGuestPhone);
+        Assert.False((await svc.GetByIdAsync(2))!.CollectGuestPhone);
+        List<RestaurantDto> locations = await svc.GetAllAsync();
+        Assert.True(locations.Single(r => r.Id == 1).CollectGuestPhone);
+        Assert.False(locations.Single(r => r.Id == 2).CollectGuestPhone);
+    }
 
     [Fact]
     public async Task GetScheduleConflictsAsync_ReturnsNull_WhenRestaurantNotFound()

@@ -388,6 +388,8 @@ public class RestaurantDto
 
     public bool GuestsSelectSeating { get; set; } = true;
 
+    public bool CollectGuestPhone { get; set; }
+
     /// <summary>Format of references minted for new bookings: "AlphaNumeric" or "Numeric".</summary>
     public string BookingRefFormat { get; set; } = Domain.BookingRefFormat.AlphaNumeric.ToString();
 

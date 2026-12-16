@@ -340,6 +340,13 @@ namespace OpenRestoApi.Migrations
                     b.Property<string>("CustomerName")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("SmsOptIn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CustomerPhone")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("TEXT");
 

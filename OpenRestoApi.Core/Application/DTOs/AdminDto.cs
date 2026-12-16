@@ -99,6 +99,8 @@ public class BookingDetailDto
     public DateTime? EndTime { get; set; }
     public string? CustomerEmail { get; set; }
     public string? CustomerName { get; set; }
+    [StringLength(PhoneNumberValidator.MaxInputLength)]
+    public string? CustomerPhone { get; set; }
     public int Seats { get; set; }
     public string? SpecialRequests { get; set; }
     public string? BookingRef { get; set; }
@@ -151,6 +153,8 @@ public class AdminCreateBookingRequest
     public DateTime Date { get; set; }
     public string CustomerEmail { get; set; } = null!;
     public string? CustomerName { get; set; }
+    [StringLength(PhoneNumberValidator.MaxInputLength)]
+    public string? CustomerPhone { get; set; }
 
     [Range(BookingLimits.MinSeats, BookingLimits.MaxSeats)]
     public int Seats { get; set; }
@@ -169,6 +173,8 @@ public class AdminUpdateBookingRequest
     public int? Seats { get; set; }
     public string? CustomerEmail { get; set; }
     public string? CustomerName { get; set; }
+    [StringLength(PhoneNumberValidator.MaxInputLength)]
+    public string? CustomerPhone { get; set; }
     public string? SpecialRequests { get; set; }
 }
 

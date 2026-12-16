@@ -4737,6 +4737,14 @@
               "string"
             ]
           },
+          "customerPhone": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "seats": {
             "maximum": 50,
             "minimum": 1,
@@ -4815,6 +4823,14 @@
             ]
           },
           "customerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customerPhone": {
+            "maxLength": 32,
+            "minLength": 0,
             "type": [
               "null",
               "string"
@@ -4921,6 +4937,17 @@
               "null",
               "string"
             ]
+          },
+          "customerPhone": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "smsOptIn": {
+            "type": "boolean"
           },
           "seats": {
             "maximum": 50,
@@ -6553,6 +6580,9 @@
             "description": "False when guests choose only a section and the server picks the table."
           },
           "guestsSelectSeating": {
+            "type": "boolean"
+          },
+          "collectGuestPhone": {
             "type": "boolean"
           },
           "bookingRefFormat": {

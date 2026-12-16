@@ -14,7 +14,8 @@ public class RestaurantManagementService(
     IBookingRepository bookingRepository,
     ITableGroupRepository tableGroupRepository,
     IAuditScope? audit = null,
-    ICurrentUserService? currentUser = null)
+    ICurrentUserService? currentUser = null,
+    IPluginRepository? pluginRepository = null)
 {
     private readonly IRestaurantRepository _restaurantRepository = restaurantRepository;
     private readonly ISectionRepository _sectionRepository = sectionRepository;
@@ -55,13 +56,27 @@ public class RestaurantManagementService(
     public async Task<List<RestaurantDto>> GetAllAsync()
     {
         List<Restaurant> restaurants = await _restaurantRepository.GetAllActiveWithSectionsAsync();
-        return restaurants.Select(ToDto).ToList();
+        List<RestaurantDto> result = restaurants.Select(ToDto).ToList();
+        if (pluginRepository is not null)
+        {
+            List<Plugin> plugins = await pluginRepository.GetEnabledForRestaurantAsync(null);
+            foreach (RestaurantDto dto in result)
+                dto.CollectGuestPhone = plugins.Any(p => SmsGuestPhonePolicy.ShouldCollect(p, dto.Id));
+        }
+        return result;
     }
 
     public async Task<RestaurantDto?> GetByIdAsync(int id)
     {
         Restaurant? r = await _restaurantRepository.GetByIdAsync(id);
-        return r == null ? null : ToDto(r);
+        if (r is null) return null;
+        RestaurantDto dto = ToDto(r);
+        if (pluginRepository is not null)
+        {
+            List<Plugin> plugins = await pluginRepository.GetEnabledForRestaurantAsync(id);
+            dto.CollectGuestPhone = plugins.Any(p => SmsGuestPhonePolicy.ShouldCollect(p, id));
+        }
+        return dto;
     }
 
     public async Task<RestaurantDto> CreateAsync(RestaurantDto dto)

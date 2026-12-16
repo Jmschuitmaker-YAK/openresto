@@ -1,0 +1,10 @@
+{
+  "server": "https://openresto.example.org",
+  "tokenFile": "/etc/openresto-sms/token",
+  "gateway": "http://sms-gateway.example.invalid:8080",
+  "gatewayUser": "sms",
+  "passwordFile": "/etc/openresto-sms/password",
+  "stateDir": "/var/lib/openresto-sms",
+  "testRecipient": "+12025550123",
+  "sendBookings": false
+}

@@ -4971,6 +4971,7 @@ export interface components {
             date?: string;
             customerEmail?: string;
             customerName?: null | string;
+            customerPhone?: null | string;
             /** Format: int32 */
             seats?: number | string;
         };
@@ -4990,6 +4991,7 @@ export interface components {
             seats?: null | number | string;
             customerEmail?: null | string;
             customerName?: null | string;
+            customerPhone?: null | string;
             specialRequests?: null | string;
         };
         /**
@@ -5028,6 +5030,8 @@ export interface components {
             date?: string;
             customerEmail?: null | string;
             customerName?: null | string;
+            customerPhone?: null | string;
+            smsOptIn?: boolean;
             /**
              * Format: int32
              * @description Party size. Bounded to [int BookingLimits.MinSeats, int BookingLimits.MaxSeats] on create.
@@ -5539,6 +5543,7 @@ export interface components {
             /** @description False when guests choose only a section and the server picks the table. */
             guestsChooseTable?: boolean;
             guestsSelectSeating?: boolean;
+            collectGuestPhone?: boolean;
             /** @description Format of references minted for new bookings: "AlphaNumeric" or "Numeric". */
             bookingRefFormat?: string;
             /** @description Dates that depart from the weekly schedule, earliest first. Empty when none. */

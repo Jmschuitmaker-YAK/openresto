@@ -81,7 +81,16 @@ namespace OpenRestoApi.Infrastructure.Persistence.Repositories
 
         public async Task<Booking> UpdateAsync(Booking booking)
         {
-            _db.Entry(booking).State = EntityState.Modified;
+            // Legacy full-DTO writes may omit the new optional phone field. Preserve it
+            // on detached updates; tracked admin edits can explicitly clear the number.
+            var entry = _db.Entry(booking);
+            bool preservePhone = entry.State == EntityState.Detached && booking.CustomerPhone is null;
+            entry.State = EntityState.Modified;
+            if (preservePhone)
+            {
+                entry.Property(b => b.CustomerPhone).IsModified = false;
+                entry.Property(b => b.SmsOptIn).IsModified = false;
+            }
             await _db.SaveChangesAsync();
             return booking;
         }

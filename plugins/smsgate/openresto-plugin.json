@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "smsgate",
+  "name": "SMS Gateway (Android)",
+  "version": "0.2.0",
+  "description": "Optional local Android SMS transport via the OpenResto pull agent.",
+  "author": "OpenResto contributors",
+  "transport": "pull",
+  "events": [
+    "booking.created",
+    "booking.updated",
+    "booking.cancelled"
+  ],
+  "scopes": [
+    {
+      "resource": "bookings",
+      "access": "read"
+    },
+    {
+      "resource": "guests",
+      "access": "read"
+    }
+  ],
+  "configSchema": [
+    {
+      "key": "collectGuestPhone",
+      "label": "Ask guests for their phone number",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false,
+      "helpText": "Show the optional phone field when this plugin is enabled at the location."
+    },
+    {
+      "key": "sendConfirmation",
+      "label": "Send booking confirmation",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false
+    },
+    {
+      "key": "sendUpdate",
+      "label": "Send booking changes",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false
+    },
+    {
+      "key": "sendCancellation",
+      "label": "Send cancellation",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false
+    },
+    {
+      "key": "smsLocale",
+      "label": "SMS language",
+      "type": "select",
+      "required": true,
+      "defaultValue": "en",
+      "options": [
+        "en",
+        "nl",
+        "de",
+        "fr",
+        "es"
+      ],
+      "helpText": "Language for the predefined reservation messages."
+    }
+  ],
+  "setupSteps": [
+    "Install SMSGate on Android and grant the SMS permission. If blocked, allow restricted settings for this app in Android app info.",
+    "Disable battery optimization for SMSGate and enable Start on boot.",
+    "Enable Local Server. Use a private LAN or VPN with a stable address; never expose HTTP Basic authentication publicly.",
+    "Install the agent and save its API token and gateway password in private files (0600). Configure a consenting test recipient.",
+    "Keep sendBookings false initially. Start the agent and use the plugin Test action; verify physical SMS receipt before enabling booking messages."
+  ]
+}

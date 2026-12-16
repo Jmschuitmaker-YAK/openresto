@@ -329,6 +329,21 @@ beforeEach(() => {
 });
 
 describe("BookingForm", () => {
+  it("does not ask for a phone number unless the location opts in", () => {
+    render(<BookingForm restaurant={mockRestaurantAllDays} onSubmit={jest.fn()} />);
+    expect(screen.queryByPlaceholderText("+31 6 12345678")).toBeNull();
+  });
+
+  it("offers an optional phone number at opted-in locations", () => {
+    render(
+      <BookingForm
+        restaurant={{ ...mockRestaurantAllDays, collectGuestPhone: true }}
+        onSubmit={jest.fn()}
+      />
+    );
+    expect(screen.getByPlaceholderText("+31 6 12345678")).toBeTruthy();
+  });
+
   it("renders the form with Popular Times label", () => {
     render(<BookingForm restaurant={mockRestaurantAllDays} onSubmit={jest.fn()} />);
     expect(screen.getByText("Popular Times")).toBeTruthy();

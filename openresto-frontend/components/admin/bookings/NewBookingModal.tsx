@@ -1,3 +1,4 @@
+import { isValidOptionalPhone } from "@/utils/validation";
 import { useRef } from "react";
 import {
   ActivityIndicator,
@@ -223,6 +224,21 @@ export function NewBookingModal({
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
+                </View>
+
+                <View style={styles.field}>
+                  <ThemedText style={styles.label}>{t("booking.form.phoneOptional")}</ThemedText>
+                  <Input
+                    placeholder="+31 6 12345678"
+                    accessibilityLabel={t("booking.form.phoneOptional")}
+                    value={form.guestPhone}
+                    onChangeText={form.setGuestPhone}
+                    keyboardType="phone-pad"
+                    maxLength={32}
+                  />
+                  {!isValidOptionalPhone(form.guestPhone) && (
+                    <ThemedText>{t("errors.booking.phone_invalid")}</ThemedText>
+                  )}
                 </View>
 
                 <Button

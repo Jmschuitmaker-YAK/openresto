@@ -26,6 +26,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
+            CustomerPhone = "+1 202-555-0123",
             Seats = 2,
             Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
@@ -36,6 +37,7 @@ public partial class BookingServiceTests
         Assert.NotNull(result);
         Assert.Null(result!.CustomerName);
         Assert.Null(result.CustomerEmail);
+        Assert.Null(result.CustomerPhone);
     }
 
     [Fact]
@@ -51,6 +53,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
+            CustomerPhone = "+1 202-555-0123",
             Seats = 2,
             Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
@@ -63,6 +66,7 @@ public partial class BookingServiceTests
         Assert.NotNull(result);
         Assert.Equal("Guest Name", result!.CustomerName);
         Assert.Equal("guest@example.com", result.CustomerEmail);
+        Assert.Equal("+12025550123", result.CustomerPhone);
     }
 
     [Fact]
@@ -78,6 +82,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
+            CustomerPhone = "+1 202-555-0123",
             Seats = 2,
             Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
@@ -88,6 +93,7 @@ public partial class BookingServiceTests
         Assert.NotNull(result);
         Assert.Equal("Guest Name", result!.CustomerName);
         Assert.Equal("guest@example.com", result.CustomerEmail);
+        Assert.Equal("+12025550123", result.CustomerPhone);
     }
 
     [Fact]
@@ -105,6 +111,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
+            CustomerPhone = "+1 202-555-0123",
             Seats = 2,
             Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
@@ -115,6 +122,7 @@ public partial class BookingServiceTests
         Assert.NotNull(result);
         Assert.Equal("Guest Name", result!.CustomerName);
         Assert.Equal("guest@example.com", result.CustomerEmail);
+        Assert.Equal("+12025550123", result.CustomerPhone);
     }
 
     [Fact]
@@ -130,6 +138,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
+            CustomerPhone = "+1 202-555-0123",
             Seats = 2,
             Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
@@ -140,5 +149,6 @@ public partial class BookingServiceTests
         Assert.NotEmpty(results);
         Assert.All(results, r => Assert.Null(r.CustomerName));
         Assert.All(results, r => Assert.Null(r.CustomerEmail));
+        Assert.All(results, r => Assert.Null(r.CustomerPhone));
     }
 }

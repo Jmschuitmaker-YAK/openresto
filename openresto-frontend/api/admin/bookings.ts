@@ -25,6 +25,7 @@ export interface BookingDetailDto {
   endTime?: string;
   customerEmail: string;
   customerName?: string;
+  customerPhone?: string | null;
   seats: number;
   specialRequests?: string;
   bookingRef?: string;
@@ -49,6 +50,7 @@ export interface AdminCreateBookingRequest {
   date: string;
   customerEmail: string;
   customerName?: string;
+  customerPhone?: string | null;
   seats: number;
 }
 
@@ -203,6 +205,7 @@ export interface AdminUpdateBookingRequest {
   seats?: number;
   customerEmail?: string;
   customerName?: string;
+  customerPhone?: string | null;
   specialRequests?: string;
 }
 

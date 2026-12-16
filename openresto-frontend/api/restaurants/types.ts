@@ -144,6 +144,8 @@ export interface RestaurantDto {
   guestsChooseTable?: boolean;
   /** False hides seating selection and assigns seats automatically. */
   guestsSelectSeating?: boolean;
+  /** Explicit public opt-in; omitted/false keeps the guest phone field hidden. */
+  collectGuestPhone?: boolean;
   /** Format of references minted for new bookings; existing bookings keep theirs. */
   bookingRefFormat?: BookingRefFormat;
   /** Dates that depart from the weekly schedule, earliest first. Empty or absent when none. */
@@ -188,6 +190,8 @@ export interface UpdateRestaurantRequest {
   guestsChooseTable?: boolean;
   /** False hides seating selection and assigns seats automatically. */
   guestsSelectSeating?: boolean;
+  /** Explicit public opt-in; omitted/false keeps the guest phone field hidden. */
+  collectGuestPhone?: boolean;
   bookingRefFormat?: BookingRefFormat;
   walkInOnly?: boolean;
   walkInDays?: string;

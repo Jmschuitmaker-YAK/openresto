@@ -59,6 +59,9 @@
       "emailPlaceholder": "jij@voorbeeld.nl",
       "fewerGuestsLabel": "Eén gast minder",
       "fullNameAccessibilityLabel": "Voor- en achternaam",
+      "phoneOptional": "Telefoonnummer (optioneel)",
+      "smsOptIn": "Stuur mij sms-berichten over deze reservering",
+      "phonePurpose": "Vermeld de internationale landcode. Alleen voor communicatie over deze reservering.",
       "fullNameLabel": "Voor- en achternaam",
       "fullNamePlaceholder": "Je naam",
       "gdprText": "Door te reserveren ga je ermee akkoord dat we je e-mailadres en reserveringsgegevens bewaren om je reservering te regelen. Een noodzakelijke cookie onthoudt recente reserveringen op dit apparaat. We delen je gegevens niet met derden. Wil je je gegevens laten verwijderen? Neem dan contact met ons op.",
@@ -400,6 +403,7 @@
       "cancel_email_required": "Een e-mailadres is verplicht om een reservering te annuleren.",
       "email_fields_required": "Onderwerp en berichttekst zijn verplicht.",
       "email_invalid": "Dit e-mailadres lijkt ongeldig.",
+      "phone_invalid": "Vul een telefoonnummer in met de internationale landcode.",
       "email_send_failed": "Versturen mislukt: {{detail}}",
       "invalid_table_for_restaurant": "Ongeldige tafel voor dit restaurant.",
       "lookup_email_required": "Een e-mailadres is verplicht om een reservering op te zoeken.",
@@ -2327,6 +2331,13 @@
         "close": "Sluiten"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Geaccepteerd door gateway",
+          "sent": "Verstuurd",
+          "delivered": "Afgeleverd",
+          "skipped": "Overgeslagen",
+          "failed": "Mislukt"
+        },
         "title": "Geïnstalleerde plugins",
         "subtitle": "Pull-agents met lease (voor lokale bridges) en ondertekende uitgaande webhooks. Standaard uitgeschakeld.",
         "empty": "Nog geen plugins geïnstalleerd.",

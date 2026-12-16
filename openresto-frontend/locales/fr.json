@@ -59,6 +59,9 @@
       "emailPlaceholder": "votre@email.com",
       "fewerGuestsLabel": "Un convive de moins",
       "fullNameAccessibilityLabel": "Nom complet",
+      "phoneOptional": "Numéro de téléphone (facultatif)",
+      "smsOptIn": "Recevoir des SMS à propos de cette réservation",
+      "phonePurpose": "Indiquez l’indicatif international. Uniquement pour communiquer au sujet de cette réservation.",
       "fullNameLabel": "Nom complet",
       "fullNamePlaceholder": "Votre nom complet",
       "gdprText": "En confirmant, vous acceptez que votre e-mail et les détails de la réservation soient conservés pour gérer votre réservation. Nous utilisons également un cookie essentiel pour mémoriser vos réservations récentes sur cet appareil. Nous ne partageons pas vos données avec des tiers. Vous pouvez demander leur suppression en contactant le restaurant.",
@@ -400,6 +403,7 @@
       "cancel_email_required": "Une adresse e-mail est requise pour annuler une réservation.",
       "email_fields_required": "L'objet et le message sont obligatoires.",
       "email_invalid": "Cette adresse e-mail ne semble pas valide.",
+      "phone_invalid": "Saisissez un numéro de téléphone avec son indicatif international.",
       "email_send_failed": "Échec de l'envoi : {{detail}}",
       "invalid_table_for_restaurant": "Table invalide pour ce restaurant.",
       "lookup_email_required": "Une adresse e-mail est requise pour retrouver une réservation.",
@@ -2327,6 +2331,13 @@
         "close": "Fermer"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Accepté par la passerelle",
+          "sent": "Envoyé",
+          "delivered": "Distribué",
+          "skipped": "Ignoré",
+          "failed": "Échec"
+        },
         "title": "Plugins installés",
         "subtitle": "Agents pull avec bail (pour passerelles locales) et webhooks sortants signés. Désactivés par défaut.",
         "empty": "Aucun plugin installé pour le moment.",

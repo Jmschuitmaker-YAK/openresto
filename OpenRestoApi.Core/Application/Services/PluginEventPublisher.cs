@@ -17,8 +17,8 @@ public sealed class PluginEventPublisher(
     public Task PublishBookingCreatedAsync(Booking booking, Restaurant restaurant)
         => PublishBookingAsync(PluginEventTypes.BookingCreated, booking, restaurant, previousStatus: null);
 
-    public Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant)
-        => PublishBookingAsync(PluginEventTypes.BookingUpdated, booking, restaurant, previousStatus: null);
+    public Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant, bool guestDetailsChanged = false)
+        => PublishBookingAsync(PluginEventTypes.BookingUpdated, booking, restaurant, previousStatus: null, guestDetailsChanged);
 
     public Task PublishBookingCancelledAsync(Booking booking, Restaurant? restaurant)
         => PublishBookingAsync(PluginEventTypes.BookingCancelled, booking, restaurant, previousStatus: null);
@@ -45,7 +45,8 @@ public sealed class PluginEventPublisher(
         string eventType,
         Booking booking,
         Restaurant? restaurant,
-        BookingStatus? previousStatus)
+        BookingStatus? previousStatus,
+        bool guestDetailsChanged = false)
     {
         try
         {
@@ -61,6 +62,10 @@ public sealed class PluginEventPublisher(
             List<PluginDelivery> deliveries = [];
             foreach (Plugin plugin in plugins)
             {
+                if (plugin.ManifestId == BuiltInPluginCatalog.SmsGateId
+                    && (!booking.SmsOptIn || (eventType == PluginEventTypes.BookingUpdated && !guestDetailsChanged)))
+                    continue;
+
                 bool includeGuests = PluginEventPayloadBuilder.PluginCanReadGuests(plugin);
                 string payload = PluginEventPayloadBuilder.BuildBookingPayload(
                     eventType, booking, resolvedRestaurant, includeGuests, now, previousStatus);
@@ -81,7 +86,7 @@ public sealed class PluginEventPublisher(
                 });
             }
 
-            await deliveryRepository.AddRangeAsync(deliveries);
+            if (deliveries.Count > 0) await deliveryRepository.AddRangeAsync(deliveries);
         }
         catch (Exception ex)
         {

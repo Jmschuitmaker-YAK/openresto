@@ -32,6 +32,7 @@ interface EditBookingFormProps {
   editSeats: string;
   editEmail: string;
   editCustomerName: string;
+  editCustomerPhone?: string;
   editSpecialRequests: string;
   editDate: string;
   editTime: string;
@@ -40,6 +41,7 @@ interface EditBookingFormProps {
   setEditSeats: (s: string) => void;
   setEditEmail: (e: string) => void;
   setEditCustomerName: (n: string) => void;
+  setEditCustomerPhone?: (n: string) => void;
   setEditSpecialRequests: (s: string) => void;
   setEditDate: (d: string) => void;
   setEditTime: (t: string) => void;
@@ -60,6 +62,7 @@ export function EditBookingForm({
   editSeats,
   editEmail,
   editCustomerName,
+  editCustomerPhone,
   editSpecialRequests,
   editDate,
   editTime,
@@ -68,6 +71,7 @@ export function EditBookingForm({
   setEditSeats,
   setEditEmail,
   setEditCustomerName,
+  setEditCustomerPhone,
   setEditSpecialRequests,
   setEditDate,
   setEditTime,
@@ -181,6 +185,19 @@ export function EditBookingForm({
             </View>
           </View>
 
+          {setEditCustomerPhone && (
+            <>
+              <ThemedText style={styles.label}>{t("booking.form.phoneOptional")}</ThemedText>
+              <Input
+                placeholder="+31 6 12345678"
+                accessibilityLabel={t("booking.form.phoneOptional")}
+                value={editCustomerPhone ?? ""}
+                onChangeText={setEditCustomerPhone}
+                keyboardType="phone-pad"
+                maxLength={32}
+              />
+            </>
+          )}
           <ThemedText style={styles.label}>{t("admin.bookings.form.specialRequests")}</ThemedText>
           <Input
             placeholder={t("admin.bookings.form.specialRequestsPlaceholder")}

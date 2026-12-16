@@ -1,5 +1,6 @@
 import {
   isValidEmail,
+  isValidOptionalPhone,
   isValidUrl,
   validatePasswordChange,
   WEB_AND_CONTACT_SCHEMES,
@@ -28,6 +29,18 @@ describe("validation utility - isValidEmail", () => {
   ])("rejects %p", (email) => {
     expect(isValidEmail(email)).toBe(false);
   });
+});
+
+describe("optional booking phone", () => {
+  it.each(["", "  ", "+1 202-555-0123", "0012025550123"])("accepts %p", (phone) => {
+    expect(isValidOptionalPhone(phone)).toBe(true);
+  });
+  it.each(["0612345678", "+0123456789", "+1+2025550123", "+1234567890123456", "+"])(
+    "rejects %p",
+    (phone) => {
+      expect(isValidOptionalPhone(phone)).toBe(false);
+    }
+  );
 });
 
 describe("validation utility - isValidUrl", () => {

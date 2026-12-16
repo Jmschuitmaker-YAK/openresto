@@ -10,7 +10,7 @@ namespace OpenRestoApi.Core.Application.Interfaces;
 public interface IPluginEventPublisher
 {
     Task PublishBookingCreatedAsync(Booking booking, Restaurant restaurant);
-    Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant);
+    Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant, bool guestDetailsChanged = false);
     Task PublishBookingCancelledAsync(Booking booking, Restaurant? restaurant);
     Task PublishBookingRestoredAsync(Booking booking, Restaurant? restaurant);
     Task PublishBookingStatusChangedAsync(Booking booking, BookingStatus previousStatus, Restaurant? restaurant);
@@ -26,7 +26,7 @@ public sealed class NullPluginEventPublisher : IPluginEventPublisher
     private NullPluginEventPublisher() { }
 
     public Task PublishBookingCreatedAsync(Booking booking, Restaurant restaurant) => Task.CompletedTask;
-    public Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant) => Task.CompletedTask;
+    public Task PublishBookingUpdatedAsync(Booking booking, Restaurant? restaurant, bool guestDetailsChanged = false) => Task.CompletedTask;
     public Task PublishBookingCancelledAsync(Booking booking, Restaurant? restaurant) => Task.CompletedTask;
     public Task PublishBookingRestoredAsync(Booking booking, Restaurant? restaurant) => Task.CompletedTask;
     public Task PublishBookingStatusChangedAsync(Booking booking, BookingStatus previousStatus, Restaurant? restaurant) => Task.CompletedTask;

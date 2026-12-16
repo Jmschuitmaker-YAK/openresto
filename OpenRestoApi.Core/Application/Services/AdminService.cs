@@ -382,6 +382,7 @@ public class AdminService(
             EndTime = newStart.AddMinutes(durationMinutes),
             CustomerEmail = req.CustomerEmail,
             CustomerName = req.CustomerName,
+            CustomerPhone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone),
             Seats = req.Seats,
             BookingRef = BookingRefFactory.GenerateFor(table.Section.Restaurant),
         };
@@ -579,6 +580,13 @@ public class AdminService(
         {
             booking.CustomerName = string.IsNullOrWhiteSpace(req.CustomerName) ? null : req.CustomerName.Trim();
         }
+        if (req.CustomerPhone != null)
+        {
+            string? phone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone);
+            if (!string.Equals(phone, booking.CustomerPhone, StringComparison.Ordinal))
+                booking.SmsOptIn = false;
+            booking.CustomerPhone = phone;
+        }
         if (req.SpecialRequests != null)
         {
             booking.SpecialRequests = req.SpecialRequests;
@@ -592,7 +600,10 @@ public class AdminService(
         // Reloaded through the eager-loading read so the DTO carries the updated names.
         Booking? reloaded = await _bookingRepository.GetByIdAsync(id);
         Booking published = reloaded ?? booking;
-        await _pluginEvents.PublishBookingUpdatedAsync(published, published.Restaurant);
+        bool guestDetailsChanged = before.Date != published.Date
+            || before.Seats != published.Seats
+            || before.RestaurantId != published.RestaurantId;
+        await _pluginEvents.PublishBookingUpdatedAsync(published, published.Restaurant, guestDetailsChanged);
         return ToDetailDto(published);
     }
 
@@ -1043,6 +1054,7 @@ public class AdminService(
                 dateUtc, endTimeUtc, b.Restaurant?.DefaultBookingDurationMinutes),
             CustomerEmail = b.CustomerEmail,
             CustomerName = b.CustomerName,
+            CustomerPhone = b.CustomerPhone,
             Seats = b.Seats,
             SpecialRequests = b.SpecialRequests,
             BookingRef = b.BookingRef,

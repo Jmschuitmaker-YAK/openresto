@@ -11,7 +11,7 @@ import { BookingTimesContent } from "./BookingTimesContent";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { getNowInTimezone, formatCurrentTimeInTimezone, isViewerInTimezone } from "@/utils/date";
 import { fmtDateString } from "@/utils/formatters";
-import { isValidEmail } from "@/utils/validation";
+import { isValidEmail, isValidOptionalPhone } from "@/utils/validation";
 import { groupDisplayName } from "@/utils/tableGroups";
 import { confirm } from "@/utils/confirm";
 import {
@@ -41,6 +41,7 @@ import {
   EmailField,
   GuestsField,
   NameField,
+  PhoneField,
   RequestsField,
   SectionField,
   TableField,
@@ -57,6 +58,8 @@ const isWeb = Platform.OS === "web";
 export interface BookingFormData {
   customerEmail: string;
   customerName: string;
+  customerPhone?: string;
+  smsOptIn?: boolean;
   seats: number;
   /** null when "Any section" is selected (server auto-assigns the table). */
   tableId: number | null;
@@ -112,6 +115,9 @@ export default function BookingForm({
 
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [smsOptIn, setSmsOptIn] = useState(false);
+  const collectPhone = restaurant.collectGuestPhone === true;
   const [specialRequests, setSpecialRequests] = useState("");
   // A default the location would refuse online is moved inside its range, so the form never
   // opens on a party size the server would turn away.
@@ -276,6 +282,9 @@ export default function BookingForm({
     !!time &&
     customerName.trim().length > 0 &&
     isValidEmail(customerEmail) &&
+    (!collectPhone ||
+      !smsOptIn ||
+      (customerPhone.trim() !== "" && isValidOptionalPhone(customerPhone))) &&
     holdStatus === "held" &&
     !bookingBlocked;
 
@@ -311,6 +320,9 @@ export default function BookingForm({
       await onSubmit({
         customerEmail,
         customerName,
+        ...(collectPhone && smsOptIn
+          ? { customerPhone: customerPhone.trim(), smsOptIn: true }
+          : {}),
         seats,
         ...seatingPayload(),
         date: slotDateTime?.calendarDate ?? date,
@@ -454,6 +466,17 @@ export default function BookingForm({
 
   const nameField = <NameField value={customerName} onChange={setCustomerName} />;
   const emailField = <EmailField value={customerEmail} onChange={setCustomerEmail} />;
+  const phoneField = collectPhone ? (
+    <PhoneField
+      value={customerPhone}
+      onChange={(value) => {
+        setCustomerPhone(value);
+        setSmsOptIn(false);
+      }}
+      smsOptIn={smsOptIn}
+      onSmsOptIn={setSmsOptIn}
+    />
+  ) : null;
   const requestsField = (label: string) => (
     <RequestsField label={label} value={specialRequests} onChange={setSpecialRequests} />
   );
@@ -554,6 +577,7 @@ export default function BookingForm({
     tableField,
     nameField,
     emailField,
+    phoneField,
     requestsField,
     timesContent,
     timesBlock,

@@ -1,4 +1,4 @@
-import { ActivityIndicator, Platform, View } from "react-native";
+import { Switch, ActivityIndicator, Platform, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Input from "../common/Input";
 import Select, { type SelectOption } from "../common/Select";
@@ -6,6 +6,7 @@ import Stepper from "../common/Stepper";
 import DatePicker from "../common/DatePicker";
 import { ThemedText } from "../themed-text";
 import { styles } from "./BookingForm.styles";
+import { isValidOptionalPhone } from "@/utils/validation";
 
 /**
  * The individual form controls of BookingForm, so the two layouts (inline page and drawer)
@@ -236,6 +237,49 @@ export function EmailField({
         returnKeyType="next"
         submitBehavior="submit"
       />
+    </Field>
+  );
+}
+
+export function PhoneField({
+  value,
+  onChange,
+  smsOptIn,
+  onSmsOptIn,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  smsOptIn?: boolean;
+  onSmsOptIn?: (value: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const label = t("booking.form.phoneOptional");
+  return (
+    <Field label={label}>
+      <Input
+        placeholder="+31 6 12345678"
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        maxLength={32}
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
+      />
+      <ThemedText>{t("booking.form.phonePurpose")}</ThemedText>
+      {onSmsOptIn && (
+        <Switch
+          accessibilityLabel={t("booking.form.smsOptIn")}
+          value={smsOptIn ?? false}
+          onValueChange={onSmsOptIn}
+        />
+      )}
+      {onSmsOptIn && <ThemedText>{t("booking.form.smsOptIn")}</ThemedText>}
+      {!isValidOptionalPhone(value) && (
+        <ThemedText accessibilityLiveRegion="polite">
+          {t("errors.booking.phone_invalid")}
+        </ThemedText>
+      )}
     </Field>
   );
 }

@@ -12,6 +12,7 @@ import {
   EmailField,
   GuestsField,
   NameField,
+  PhoneField,
   RequestsField,
 } from "@/components/booking/BookingFormFields";
 
@@ -74,6 +75,23 @@ describe("autofill hints", () => {
     const input = screen.getByLabelText("Email address");
     expect(input.props.textContentType).toBe("emailAddress");
     expect(input.props.autoComplete).toBe("email");
+  });
+});
+
+describe("PhoneField", () => {
+  it("uses the telephone keyboard and autofill", () => {
+    render(<PhoneField value="" onChange={jest.fn()} />);
+    const input = screen.getByLabelText("Phone number (optional)");
+    expect(input.props.keyboardType).toBe("phone-pad");
+    expect(input.props.autoComplete).toBe("tel");
+    expect(input.props.maxLength).toBe(32);
+  });
+
+  it("explains invalid international numbers", () => {
+    render(<PhoneField value="0612345678" onChange={jest.fn()} />);
+    expect(
+      screen.getByText("Enter a phone number including its international country code.")
+    ).toBeTruthy();
   });
 });
 

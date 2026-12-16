@@ -59,6 +59,9 @@
       "emailPlaceholder": "tu@email.com",
       "fewerGuestsLabel": "Un comensal menos",
       "fullNameAccessibilityLabel": "Nombre completo",
+      "phoneOptional": "Teléfono (opcional)",
+      "smsOptIn": "Recibir SMS sobre esta reserva",
+      "phonePurpose": "Incluye el prefijo internacional. Solo para comunicaciones sobre esta reserva.",
       "fullNameLabel": "Nombre completo",
       "fullNamePlaceholder": "Tu nombre completo",
       "gdprText": "Al confirmar, aceptas que tu correo electrónico y los datos de la reserva se guarden para gestionar tu reserva. También usamos una cookie esencial para recordar tus reservas recientes en este dispositivo. No compartimos tus datos con terceros. Puedes solicitar su eliminación contactando con el restaurante.",
@@ -400,6 +403,7 @@
       "cancel_email_required": "Se necesita un correo electrónico para cancelar una reserva.",
       "email_fields_required": "El asunto y el mensaje son obligatorios.",
       "email_invalid": "Esa dirección de correo no parece correcta.",
+      "phone_invalid": "Introduce un número de teléfono con su prefijo internacional.",
       "email_send_failed": "Error al enviar: {{detail}}",
       "invalid_table_for_restaurant": "Mesa no válida para este restaurante.",
       "lookup_email_required": "Se necesita un correo electrónico para buscar una reserva.",
@@ -2327,6 +2331,13 @@
         "close": "Cerrar"
       },
       "plugins": {
+        "smsDeliveryStatus": {
+          "accepted": "Aceptado por la pasarela",
+          "sent": "Enviado",
+          "delivered": "Entregado",
+          "skipped": "Omitido",
+          "failed": "Fallido"
+        },
         "title": "Plugins instalados",
         "subtitle": "Agentes pull con reserva (para puentes locales) y webhooks salientes firmados. Desactivados por defecto.",
         "empty": "Aún no hay plugins instalados.",

@@ -17,7 +17,8 @@ namespace OpenRestoApi.Controllers
         BookingService bookingService,
         RecentBookingsCookie recentCookie,
         GuestReminderService reminders,
-        WalletPassService wallet) : ControllerBase
+        WalletPassService wallet,
+        BookingSmsRateLimit? smsRateLimit = null) : ControllerBase
     {
         private const string PkpassContentType = "application/vnd.apple.pkpass";
 
@@ -90,6 +91,9 @@ namespace OpenRestoApi.Controllers
             // ConflictException (overlap, paused, walk-in, past, held, seats) → 409 is mapped
             // by GlobalExceptionHandler with a MessageResponse { Message } body, which
             // serializes identically to the prior anonymous { message } shape.
+            if (bookingDto.SmsOptIn && (smsRateLimit?.TryAcquire(HttpContext) != true))
+                bookingDto.SmsOptIn = false;
+
             BookingDto newBooking = await _bookingService.CreateBookingAsync(bookingDto);
 
             string? restaurantName = await _bookingService.GetRestaurantNameAsync(bookingDto.RestaurantId);

@@ -23,6 +23,9 @@ export async function submitBooking(
   const booking = await createBooking({
     customerEmail: data.customerEmail,
     customerName: data.customerName,
+    ...(data.smsOptIn && data.customerPhone
+      ? { customerPhone: data.customerPhone, smsOptIn: true }
+      : {}),
     seats: data.seats,
     tableId: data.tableId,
     tableGroupId: data.tableGroupId,
