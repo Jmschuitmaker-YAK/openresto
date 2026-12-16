@@ -29,6 +29,12 @@ type Message struct {
 	ID    string `json:"id"`
 	State string `json:"state"`
 }
+
+// submissionError carries a diagnostic code without URLs, credentials or message content.
+type submissionError string
+
+func (e submissionError) Error() string { return string(e) }
+
 type submission struct {
 	ID           string   `json:"id"`
 	PhoneNumbers []string `json:"phoneNumbers"`
@@ -75,15 +81,15 @@ func (c *Client) Submit(ctx context.Context, id, phone, message string, validUnt
 	req.Header.Set("Content-Type", "application/json")
 	res, err := c.http.Do(req)
 	if err != nil {
-		return Message{}, errors.New("gateway request failed; acceptance unknown")
+		return Message{}, submissionError("gateway_connection_failed")
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return Message{}, fmt.Errorf("gateway HTTP %d; reconcile before retry", res.StatusCode)
+		return Message{}, submissionError(fmt.Sprintf("gateway_http_%d", res.StatusCode))
 	}
 	var m Message
 	if err := json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&m); err != nil || m.ID != id || m.State == "" {
-		return Message{}, errors.New("invalid gateway response; acceptance unknown")
+		return Message{}, submissionError("gateway_invalid_response")
 	}
 	return m, nil
 }

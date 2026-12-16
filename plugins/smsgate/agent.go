@@ -182,6 +182,10 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 	if err:=syncDir(a.cfg.StateDir); err!=nil {return outcome{"uncertain","journal_sync_failed"}}
 	m,err:=a.gateway.Submit(ctx,d.DeliveryRef,phone,text,until)
 	r:=outcome{"uncertain","gateway_acceptance_unknown"}
+	var submitErr submissionError
+	if errors.As(err, &submitErr) {
+		r.Reason = string(submitErr)
+	}
 	if err==nil {
 		switch strings.ToLower(m.State) {
 		case "pending","processed","sent","delivered":

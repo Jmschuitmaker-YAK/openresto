@@ -4,7 +4,7 @@ This development-stage plugin contains a Go SMS transport and an outbound OpenRe
 
 The local `POST /message` endpoint and Basic authentication have been tested against an Android device, including over a private VPN. The custom message ID, expiration and status reconciliation must still be verified against the installed SMSGate API; the automated tests use mock HTTP servers. Pending means accepted into the gateway queue, not delivered.
 
-## Android setup (for the future agent)
+## Android setup
 
 1. Install SMSGate from https://sms-gate.app/.
 2. Grant SMS permission. If the option is disabled, open Android app info and, if available, choose Allow restricted settings for SMSGate only. Return to permissions and enable SMS. Vendor/version menus vary.
@@ -13,7 +13,7 @@ The local `POST /message` endpoint and Basic authentication have been tested aga
 5. Keep the endpoint private. Use a reserved local IP or stable VPN IP/hostname (e.g. Tailscale). Never expose a plain HTTP Basic-auth endpoint publicly. Verify connectivity from the actual agent runtime.
 6. Send a test to an explicitly configured consenting recipient and confirm receipt before enabling automation.
 
-## Integration roadmap
+## Integration checklist
 
 - Add optional, validated international customer phone data to bookings, including migration, admin and guest UI, scoped API mappings, and public redaction. Avoid marketing use.
 - Use the existing pull-plugin lease/outbox infrastructure. Keep gateway address and secrets in deployment-controlled agent configuration, not guest input or exported manifests. Do not weaken SSRF protection. Give the plugin only necessary guest data.
@@ -35,7 +35,9 @@ go build -o openresto-sms-agent ./cmd/openresto-sms-agent
 
 Keep sendBookings false initially. Import the manifest, configure a consenting test recipient locally and use the OpenResto plugin Test action. Confirm physical receipt. The plugin API's sent state means acceptance, not carrier delivery: gateway_pending is recorded separately as a reason. The pull agent fetches the latest booking via the scoped bookings API only when explicitly enabled locally and remotely. It checks booking identity, date, party size and cancellation state and skips stale events (15 minutes). Select an SMS language (en, nl, de, fr or es) in the plugin settings; optional custom templates override the default text for each event. This development agent restricts all booking SMS to the locally configured consenting test recipient, even when sendBookings is true. Do not use for live guest messaging.
 
-The durable attempt journal is written before submission. No message content, phone number or credentials are stored in the journal. An ambiguous attempt is not automatically repeated, even after restart. A manually replayed event is rejected at this stage. No automatic journal pruning or post-submission carrier-status polling yet; use a durable state directory and monitor disk usage. Skipped events are acknowledged as processed using the existing protocol's sent status and a skipped_* reason; a distinct skipped status is a future improvement. Do not interpret these as actual SMS sends.
+For a rehearsal on an internal Docker network, run the agent on the Docker host. Use a loopback-only TLS reverse proxy to the rehearsal container and trust its certificate only in the agent process (for example via `SSL_CERT_FILE` on Linux). Keep remote OpenResto connections on HTTPS. Route only the plugin pull endpoints and the scoped booking lookup through the rehearsal proxy. The host can reach the Android Local Server via an encrypted private network.
+
+The durable attempt journal is written before submission. No message content, phone number or credentials are stored in the journal. An ambiguous attempt is not automatically repeated, even after restart. The result reason distinguishes a gateway connection failure, an HTTP status, and an invalid gateway response. Check gateway status for the original delivery reference and confirm receipt before initiating a separate test. A manually replayed event is rejected at this stage. No automatic journal pruning or post-submission carrier-status polling yet; use a durable state directory and monitor disk usage. Skipped events are acknowledged as processed using the existing protocol's sent status and a skipped_* reason; a distinct skipped status is a future improvement. Do not interpret these as actual SMS sends.
 
 ## Message templates
 
