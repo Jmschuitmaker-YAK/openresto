@@ -42,7 +42,7 @@ public sealed class PluginServicesTests
             NullLogger<PluginEventPublisher>.Instance);
 
         await publisher.PublishBookingUpdatedAsync(
-            new Booking { Id = 7, RestaurantId = 1, BookingRef = "fixture" },
+            new Booking { Id = 7, RestaurantId = 1, BookingRef = "fixture", SmsOptIn = true },
             new Restaurant { Id = 1, Name = "Fixture", Timezone = "UTC" },
             guestDetailsChanged);
 

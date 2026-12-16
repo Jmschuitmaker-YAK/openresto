@@ -43,6 +43,8 @@ public class Booking
     public string? CustomerEmail { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhone { get; set; }
+
+    public bool SmsOptIn { get; set; }
     public int Seats { get; set; }
     public string? SpecialRequests { get; set; }
     public string BookingRef { get; set; } = string.Empty;

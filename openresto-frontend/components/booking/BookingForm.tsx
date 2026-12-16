@@ -59,6 +59,7 @@ export interface BookingFormData {
   customerEmail: string;
   customerName: string;
   customerPhone?: string;
+  smsOptIn?: boolean;
   seats: number;
   /** null when "Any section" is selected (server auto-assigns the table). */
   tableId: number | null;
@@ -115,6 +116,7 @@ export default function BookingForm({
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const collectPhone = restaurant.collectGuestPhone === true;
   const [specialRequests, setSpecialRequests] = useState("");
   // A default the location would refuse online is moved inside its range, so the form never
@@ -280,7 +282,9 @@ export default function BookingForm({
     !!time &&
     customerName.trim().length > 0 &&
     isValidEmail(customerEmail) &&
-    (!collectPhone || isValidOptionalPhone(customerPhone)) &&
+    (!collectPhone ||
+      !smsOptIn ||
+      (customerPhone.trim() !== "" && isValidOptionalPhone(customerPhone))) &&
     holdStatus === "held" &&
     !bookingBlocked;
 
@@ -316,7 +320,9 @@ export default function BookingForm({
       await onSubmit({
         customerEmail,
         customerName,
-        ...(collectPhone && customerPhone.trim() ? { customerPhone: customerPhone.trim() } : {}),
+        ...(collectPhone && smsOptIn
+          ? { customerPhone: customerPhone.trim(), smsOptIn: true }
+          : {}),
         seats,
         ...seatingPayload(),
         date: slotDateTime?.calendarDate ?? date,
@@ -461,7 +467,15 @@ export default function BookingForm({
   const nameField = <NameField value={customerName} onChange={setCustomerName} />;
   const emailField = <EmailField value={customerEmail} onChange={setCustomerEmail} />;
   const phoneField = collectPhone ? (
-    <PhoneField value={customerPhone} onChange={setCustomerPhone} />
+    <PhoneField
+      value={customerPhone}
+      onChange={(value) => {
+        setCustomerPhone(value);
+        setSmsOptIn(false);
+      }}
+      smsOptIn={smsOptIn}
+      onSmsOptIn={setSmsOptIn}
+    />
   ) : null;
   const requestsField = (label: string) => (
     <RequestsField label={label} value={specialRequests} onChange={setSpecialRequests} />

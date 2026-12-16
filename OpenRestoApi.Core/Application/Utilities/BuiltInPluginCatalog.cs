@@ -87,7 +87,7 @@ public static class BuiltInPluginCatalog
                 SchemaVersion = PluginManifestValidator.SupportedSchemaVersion,
                 Id = SmsGateId,
                 Name = "SMS Gateway (Android)",
-                Version = "0.1.0",
+                Version = "0.2.0",
                 Description = "Optional local Android SMS transport via the OpenResto pull agent.",
                 Author = "OpenResto contributors",
                 Transport = "pull",
@@ -140,34 +140,7 @@ public static class BuiltInPluginCatalog
                         Required = true,
                         DefaultValue = JsonSerializer.SerializeToElement("en"),
                         Options = ["en", "nl", "de", "fr", "es"],
-                        HelpText = "Default language for all reservation SMS messages. Leave templates empty to use translated defaults.",
-                    },
-                    new PluginConfigFieldDto
-                    {
-                        Key = "confirmationTemplate",
-                        Label = "Confirmation message",
-                        Type = "string",
-                        Required = false,
-                        Placeholder = "Leave empty for translated default",
-                        HelpText = "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}.",
-                    },
-                    new PluginConfigFieldDto
-                    {
-                        Key = "updateTemplate",
-                        Label = "Updated reservation message",
-                        Type = "string",
-                        Required = false,
-                        Placeholder = "Leave empty for translated default",
-                        HelpText = "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}.",
-                    },
-                    new PluginConfigFieldDto
-                    {
-                        Key = "cancellationTemplate",
-                        Label = "Cancellation message",
-                        Type = "string",
-                        Required = false,
-                        Placeholder = "Leave empty for translated default",
-                        HelpText = "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}.",
+                        HelpText = "Language for the predefined reservation messages.",
                     },
                 ],
                 SetupSteps =

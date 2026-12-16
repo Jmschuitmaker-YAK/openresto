@@ -65,6 +65,7 @@ type booking struct {
 	Seats int `json:"seats"`
 	Phone string `json:"customerPhone"`
 	Cancelled bool `json:"isCancelled"`
+ SmsOptIn bool `json:"smsOptIn"`
 }
 
 type Agent struct {
@@ -74,6 +75,7 @@ type Agent struct {
 	gateway *Client
 	now func() time.Time
 	nextJournalCleanup time.Time
+ suppressionKey []byte
 }
 
 // NewAgent creates an outbound HTTPS pull agent. Keep exactly one instance per
@@ -94,9 +96,11 @@ func NewAgent(cfg Config, token, password string) (*Agent, error) {
 	}
 	gw, err := New(cfg.Gateway, cfg.GatewayUser, password)
 	if err != nil { return nil, err }
-	tr := http.DefaultTransport.(*http.Transport).Clone()
+	key, err := loadSuppressionKey(cfg.StateDir)
+ if err != nil {return nil, err}
+ tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = nil
-	return &Agent{cfg:cfg, token:token, gateway:gw, now:time.Now,
+	return &Agent{cfg:cfg, token:token, gateway:gw, now:time.Now, suppressionKey:key,
 		http:&http.Client{Timeout:10*time.Second, Transport:tr,
 			CheckRedirect:func(*http.Request, []*http.Request) error {return http.ErrUseLastResponse}}}, nil
 }
@@ -169,6 +173,7 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		if !eventDate.Equal(currentDate) || b.Seats!=p.Seats || b.Cancelled!=(d.Event=="booking.cancelled") || !currentDate.After(now) {
 			return outcome{"sent","skipped_superseded"}
 		}
+		if !b.SmsOptIn {return outcome{"sent","skipped_no_opt_in"}}
 		if b.Phone=="" {return outcome{"sent","skipped_no_phone"}}
 		if !e164.MatchString(b.Phone) {return outcome{"uncertain","invalid_phone"}}
 		// Development trial: a booking can only send to the consenting local test number.
@@ -181,7 +186,24 @@ func (a *Agent) process(ctx context.Context,d claim,enabled bool, settings map[s
 		})
 		if err!=nil {return outcome{"uncertain","invalid_message_template"}}
 		if currentDate.Before(until) {until=currentDate}
+
 	}
+	suppressed,err:=a.checkSuppression(ctx,phone)
+	if err!=nil {return outcome{"retry","sms_inbox_unavailable"}}
+	if suppressed {return outcome{"sent","skipped_recipient_stop"}}
+
+	if d.Event!="plugin.test" {
+		var current struct { Enabled bool `json:"enabled"`; Config map[string]json.RawMessage `json:"config"` }
+		if status,err:=a.request(ctx,http.MethodGet,"/api/plugins/v1/self",nil,&current); err!=nil || status!=http.StatusOK {
+			return outcome{"retry","sms_enable_check_failed"}
+		}
+		eventSetting:=map[string]string{"booking.created":"sendConfirmation","booking.updated":"sendUpdate","booking.cancelled":"sendCancellation"}[d.Event]
+		var eventEnabled bool
+		if !current.Enabled || json.Unmarshal(current.Config[eventSetting],&eventEnabled)!=nil || !eventEnabled {
+			return outcome{"sent","skipped_disabled"}
+		}
+	}
+
 	if !until.After(a.now()) || !d.Expires.After(a.now().Add(15*time.Second)) {
 		return outcome{"retry","lease_or_message_expiring"}
 	}

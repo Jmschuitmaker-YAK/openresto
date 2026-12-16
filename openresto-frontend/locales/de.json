@@ -60,6 +60,7 @@
       "fewerGuestsLabel": "Ein Gast weniger",
       "fullNameAccessibilityLabel": "Vollständiger Name",
       "phoneOptional": "Telefonnummer (optional)",
+      "smsOptIn": "SMS zu dieser Reservierung erhalten",
       "phonePurpose": "Mit internationaler Vorwahl. Nur für Mitteilungen zu dieser Reservierung.",
       "fullNameLabel": "Vollständiger Name",
       "fullNamePlaceholder": "Ihr vollständiger Name",

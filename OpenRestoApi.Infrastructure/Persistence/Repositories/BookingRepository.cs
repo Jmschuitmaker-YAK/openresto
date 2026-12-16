@@ -87,7 +87,10 @@ namespace OpenRestoApi.Infrastructure.Persistence.Repositories
             bool preservePhone = entry.State == EntityState.Detached && booking.CustomerPhone is null;
             entry.State = EntityState.Modified;
             if (preservePhone)
+            {
                 entry.Property(b => b.CustomerPhone).IsModified = false;
+                entry.Property(b => b.SmsOptIn).IsModified = false;
+            }
             await _db.SaveChangesAsync();
             return booking;
         }

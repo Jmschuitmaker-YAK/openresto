@@ -60,6 +60,7 @@
       "fewerGuestsLabel": "Un convive de moins",
       "fullNameAccessibilityLabel": "Nom complet",
       "phoneOptional": "Numéro de téléphone (facultatif)",
+      "smsOptIn": "Recevoir des SMS à propos de cette réservation",
       "phonePurpose": "Indiquez l’indicatif international. Uniquement pour communiquer au sujet de cette réservation.",
       "fullNameLabel": "Nom complet",
       "fullNamePlaceholder": "Votre nom complet",

@@ -5031,6 +5031,7 @@ export interface components {
             customerEmail?: null | string;
             customerName?: null | string;
             customerPhone?: null | string;
+            smsOptIn?: boolean;
             /**
              * Format: int32
              * @description Party size. Bounded to [int BookingLimits.MinSeats, int BookingLimits.MaxSeats] on create.

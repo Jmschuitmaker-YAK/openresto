@@ -53,6 +53,7 @@ public class BookingService(
     public virtual async Task<BookingDto> CreateBookingAsync(BookingDto bookingDto)
     {
         bookingDto.CustomerPhone = PhoneNumberValidator.NormalizeOptional(bookingDto.CustomerPhone);
+        bookingDto.SmsOptIn &= bookingDto.CustomerPhone is not null;
         if (!EmailValidator.IsValid(bookingDto.CustomerEmail))
         {
             throw new ValidationException("That email address doesn't look right.") { Code = ErrorCodes.BookingEmailInvalid };
@@ -527,6 +528,7 @@ public class BookingService(
     {
         _ = id; // Required by REST convention (PUT /bookings/{id}) but entity ID comes from DTO
         bookingDto.CustomerPhone = PhoneNumberValidator.NormalizeOptional(bookingDto.CustomerPhone);
+        bookingDto.SmsOptIn = false;
         Booking booking = _mapper.ToEntity(bookingDto);
         Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
 

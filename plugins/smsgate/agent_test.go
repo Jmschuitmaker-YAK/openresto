@@ -15,7 +15,14 @@ import (
 
 func testAgent(t *testing.T, gateway http.HandlerFunc) *Agent {
 	t.Helper()
-	s := httptest.NewServer(gateway)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/inbox" {
+			w.Header().Set("X-Total-Count", "0")
+			w.Write([]byte("[]"))
+			return
+		}
+		gateway(w, r)
+	}))
 	t.Cleanup(s.Close)
 	dir := t.TempDir()
 	if err := os.Chmod(dir,0700); err != nil { t.Fatal(err) }
@@ -33,6 +40,11 @@ func testClaim() claim {
 func TestAgentTestDeliveryAndJournal(t *testing.T) {
 	var calls atomic.Int32
 	a:=testAgent(t,func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/inbox" {
+			w.Header().Set("X-Total-Count","0")
+			w.Write([]byte("[]"))
+			return
+		}
 		calls.Add(1)
 		var b submission
 		if err:=json.NewDecoder(r.Body).Decode(&b);err!=nil {t.Error(err)}
@@ -113,6 +125,11 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	if err!=nil {t.Fatal(err)}
 	expectedDate:=start.In(zone).Format("2006-01-02 15:04")
 	a:=testAgent(t,func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/inbox" {
+			w.Header().Set("X-Total-Count","0")
+			w.Write([]byte("[]"))
+			return
+		}
 		calls.Add(1)
 		var b submission
 		if err:=json.NewDecoder(r.Body).Decode(&b);err!=nil {t.Error(err)}
@@ -137,9 +154,15 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	p.Seats=2
 	var changed atomic.Bool
 	var otherRecipient atomic.Bool
+ var disabled atomic.Bool
+ var optedOut atomic.Bool
 	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/api/plugins/v1/self" {
+			json.NewEncoder(w).Encode(map[string]any{"enabled":!disabled.Load(),"config":map[string]bool{"sendConfirmation":true}})
+			return
+		}
 		if r.URL.Path!="/api/bookings/12"||r.Header.Get("X-API-Key")!="test-token" {t.Error("incorrect scoped booking request")}
-		b:=booking{ID:12,RestaurantID:3,Ref:"TEST-REF",Date:p.Date,Seats:2,Phone:"+12025550124"}
+		b:=booking{ID:12,RestaurantID:3,Ref:"TEST-REF",Date:p.Date,Seats:2,Phone:"+12025550124",SmsOptIn:!optedOut.Load()}
 		if changed.Load(){b.Cancelled=true}
 		if otherRecipient.Load(){b.Phone="+12025550125"}
 		json.NewEncoder(w).Encode(b)
@@ -159,6 +182,16 @@ func TestAgentBookingUsesCurrentScopedRecipient(t *testing.T) {
 	otherRecipient.Store(true)
 	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
 	if r.Reason!="skipped_test_recipient_only"||calls.Load()!=before {t.Fatalf("unexpected recipient not skipped: %+v",r)}
+	otherRecipient.Store(false)
+	optedOut.Store(true)
+	d.DeliveryRef=strings.Repeat("e",32)
+	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
+	if r.Reason!="skipped_no_opt_in"||calls.Load()!=before {t.Fatalf("no opt-in not skipped: %+v",r)}
+	optedOut.Store(false)
+	disabled.Store(true)
+	d.DeliveryRef=strings.Repeat("f",32)
+	r=a.process(context.Background(),d,true,map[string]bool{"booking.created":true},nil)
+	if r.Reason!="skipped_disabled"||calls.Load()!=before {t.Fatalf("emergency disable not honored: %+v",r)}
 }
 
 func TestAgentRecoversGatewayStateAfterInterruptedSubmission(t *testing.T) {

@@ -52,6 +52,14 @@ var defaultTemplates = map[string][3]string{
 	},
 }
 
+var stopInstructions = map[string]string{
+	"en": "Reply STOP to opt out.",
+	"nl": "Antwoord STOP om af te melden.",
+	"de": "STOP antworten zum Abmelden.",
+	"fr": "Répondez STOP pour vous désabonner.",
+	"es": "Responde STOP para darte de baja.",
+}
+
 var placeholderPattern = regexp.MustCompile(`\{[a-z]+\}`)
 
 func configString(config map[string]json.RawMessage,key string)(string,error){
@@ -63,7 +71,7 @@ func configString(config map[string]json.RawMessage,key string)(string,error){
 }
 
 func renderMessage(event string,config map[string]json.RawMessage,v messageValues)(string,error){
-	key,ok:=templateKeys[event]
+	_,ok:=templateKeys[event]
 	if !ok {return "",errors.New("unsupported SMS event")}
 	locale,err:=configString(config,"smsLocale")
 	if err!=nil {return "",err}
@@ -71,10 +79,8 @@ func renderMessage(event string,config map[string]json.RawMessage,v messageValue
 	defaults,ok:=defaultTemplates[locale]
 	if !ok {return "",errors.New("unsupported SMS locale")}
 	index:=map[string]int{"booking.created":0,"booking.updated":1,"booking.cancelled":2}[event]
-	pattern,err:=configString(config,key)
-	if err!=nil {return "",err}
-	if pattern=="" {pattern=defaults[index]}
-	if utf8.RuneCountInString(pattern)>500 {return "",errors.New("SMS template too long")}
+	pattern:=defaults[index]
+
 	dateFormat:="02-01-2006"
 	if locale=="en" {dateFormat="2006-01-02"}
 	values:=map[string]string{
@@ -95,5 +101,5 @@ func renderMessage(event string,config map[string]json.RawMessage,v messageValue
 	if strings.TrimSpace(message)=="" || utf8.RuneCountInString(message)>500 {
 		return "",errors.New("invalid SMS message length")
 	}
-	return message,nil
+	return message+" "+stopInstructions[locale],nil
 }

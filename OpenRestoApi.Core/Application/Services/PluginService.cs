@@ -376,6 +376,9 @@ public class PluginService(
         plugin.UpdatedAt = clock.UtcNow;
         await pluginRepository.SaveChangesAsync();
 
+        if (!enabled && plugin.ManifestId == BuiltInPluginCatalog.SmsGateId)
+            await deliveryRepository.RetirePendingForPluginAsync(plugin.Id, "sms_disabled", clock.UtcNow);
+
         _audit.RecordChange("enabled", previous, enabled);
         _audit.Describe(
             enabled ? AuditActions.PluginEnable : AuditActions.PluginDisable,

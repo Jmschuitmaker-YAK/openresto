@@ -60,6 +60,7 @@
       "fewerGuestsLabel": "Un comensal menos",
       "fullNameAccessibilityLabel": "Nombre completo",
       "phoneOptional": "Teléfono (opcional)",
+      "smsOptIn": "Recibir SMS sobre esta reserva",
       "phonePurpose": "Incluye el prefijo internacional. Solo para comunicaciones sobre esta reserva.",
       "fullNameLabel": "Nombre completo",
       "fullNamePlaceholder": "Tu nombre completo",

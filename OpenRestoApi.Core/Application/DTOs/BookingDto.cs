@@ -37,6 +37,8 @@ public class BookingDto
     public string? CustomerName { get; set; }
     [StringLength(PhoneNumberValidator.MaxInputLength)]
     public string? CustomerPhone { get; set; }
+
+    public bool SmsOptIn { get; set; }
     /// <summary>Party size. Bounded to [<see cref="BookingLimits.MinSeats"/>, <see cref="BookingLimits.MaxSeats"/>] on create.</summary>
     [Range(BookingLimits.MinSeats, BookingLimits.MaxSeats)]
     public int Seats { get; set; }

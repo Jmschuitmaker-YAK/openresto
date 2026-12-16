@@ -4946,6 +4946,9 @@
               "string"
             ]
           },
+          "smsOptIn": {
+            "type": "boolean"
+          },
           "seats": {
             "maximum": 50,
             "minimum": 1,

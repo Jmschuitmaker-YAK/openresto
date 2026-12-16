@@ -60,6 +60,7 @@
       "fewerGuestsLabel": "One fewer guest",
       "fullNameAccessibilityLabel": "Full name",
       "phoneOptional": "Phone number (optional)",
+      "smsOptIn": "Send me text messages about this reservation",
       "phonePurpose": "Include your international country code. Only used for communication about this booking.",
       "fullNameLabel": "Full Name",
       "fullNamePlaceholder": "Your full name",

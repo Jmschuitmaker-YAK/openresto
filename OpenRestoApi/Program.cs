@@ -21,6 +21,7 @@ builder.WebHost.ConfigureKestrel(options =>
 // exceptions (AddExceptionHandler registers it ahead of the default ProblemDetails
 // handler) and owns the {message: "..."} body shape for OpenRestoException types.
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<BookingSmsRateLimit>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProjectDependencies(builder.Environment);
 builder.Services.AddCustomCors(builder.Configuration);
@@ -46,6 +47,12 @@ app.UseAdminAuditLog();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+BookingSmsRateLimit smsRateLimit = app.Services.GetRequiredService<BookingSmsRateLimit>();
+app.Use(async (context, next) =>
+{
+    smsRateLimit.CaptureSource(context);
+    await next(context);
+});
 app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))

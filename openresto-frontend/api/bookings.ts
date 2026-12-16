@@ -41,6 +41,7 @@ export interface BookingCreationDto {
   customerEmail: string;
   customerName: string;
   customerPhone?: string;
+  smsOptIn?: boolean;
   seats: number;
   date: string;
   holdId?: string | null;

@@ -62,9 +62,8 @@ public sealed class PluginEventPublisher(
             List<PluginDelivery> deliveries = [];
             foreach (Plugin plugin in plugins)
             {
-                if (eventType == PluginEventTypes.BookingUpdated
-                    && plugin.ManifestId == BuiltInPluginCatalog.SmsGateId
-                    && !guestDetailsChanged)
+                if (plugin.ManifestId == BuiltInPluginCatalog.SmsGateId
+                    && (!booking.SmsOptIn || (eventType == PluginEventTypes.BookingUpdated && !guestDetailsChanged)))
                     continue;
 
                 bool includeGuests = PluginEventPayloadBuilder.PluginCanReadGuests(plugin);

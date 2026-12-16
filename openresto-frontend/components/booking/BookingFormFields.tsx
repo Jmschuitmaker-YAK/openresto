@@ -1,4 +1,4 @@
-import { ActivityIndicator, Platform, View } from "react-native";
+import { Switch, ActivityIndicator, Platform, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Input from "../common/Input";
 import Select, { type SelectOption } from "../common/Select";
@@ -244,9 +244,13 @@ export function EmailField({
 export function PhoneField({
   value,
   onChange,
+  smsOptIn,
+  onSmsOptIn,
 }: {
   value: string;
   onChange: (value: string) => void;
+  smsOptIn?: boolean;
+  onSmsOptIn?: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
   const label = t("booking.form.phoneOptional");
@@ -263,6 +267,14 @@ export function PhoneField({
         autoComplete="tel"
       />
       <ThemedText>{t("booking.form.phonePurpose")}</ThemedText>
+      {onSmsOptIn && (
+        <Switch
+          accessibilityLabel={t("booking.form.smsOptIn")}
+          value={smsOptIn ?? false}
+          onValueChange={onSmsOptIn}
+        />
+      )}
+      {onSmsOptIn && <ThemedText>{t("booking.form.smsOptIn")}</ThemedText>}
       {!isValidOptionalPhone(value) && (
         <ThemedText accessibilityLiveRegion="polite">
           {t("errors.booking.phone_invalid")}

@@ -582,7 +582,10 @@ public class AdminService(
         }
         if (req.CustomerPhone != null)
         {
-            booking.CustomerPhone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone);
+            string? phone = PhoneNumberValidator.NormalizeOptional(req.CustomerPhone);
+            if (!string.Equals(phone, booking.CustomerPhone, StringComparison.Ordinal))
+                booking.SmsOptIn = false;
+            booking.CustomerPhone = phone;
         }
         if (req.SpecialRequests != null)
         {

@@ -60,6 +60,7 @@
       "fewerGuestsLabel": "Eén gast minder",
       "fullNameAccessibilityLabel": "Voor- en achternaam",
       "phoneOptional": "Telefoonnummer (optioneel)",
+      "smsOptIn": "Stuur mij sms-berichten over deze reservering",
       "phonePurpose": "Vermeld de internationale landcode. Alleen voor communicatie over deze reservering.",
       "fullNameLabel": "Voor- en achternaam",
       "fullNamePlaceholder": "Je naam",

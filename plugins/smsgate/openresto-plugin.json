@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "smsgate",
   "name": "SMS Gateway (Android)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Optional local Android SMS transport via the OpenResto pull agent.",
   "author": "OpenResto contributors",
   "transport": "pull",
@@ -64,31 +64,7 @@
         "fr",
         "es"
       ],
-      "helpText": "Default language for all reservation SMS messages. Leave templates empty to use translated defaults."
-    },
-    {
-      "key": "confirmationTemplate",
-      "label": "Confirmation message",
-      "type": "string",
-      "required": false,
-      "placeholder": "Leave empty for translated default",
-      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
-    },
-    {
-      "key": "updateTemplate",
-      "label": "Updated reservation message",
-      "type": "string",
-      "required": false,
-      "placeholder": "Leave empty for translated default",
-      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
-    },
-    {
-      "key": "cancellationTemplate",
-      "label": "Cancellation message",
-      "type": "string",
-      "required": false,
-      "placeholder": "Leave empty for translated default",
-      "helpText": "Optional custom text (max 500 characters). Variables: {restaurant}, {date}, {time}, {guests}, {reference}."
+      "helpText": "Language for the predefined reservation messages."
     }
   ],
   "setupSteps": [
