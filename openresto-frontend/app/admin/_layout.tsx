@@ -74,39 +74,40 @@ function AdminLayoutInner() {
   // sibling stack screens on navigation).
   const isAdminRouteActive = segments[0] === "admin";
   const brand = useBrand();
+  const { t } = useTranslation();
   const { status: authState } = useAuth();
 
   useEffect(() => {
     /* istanbul ignore next */
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web" || !isAdminRouteActive) return;
 
     /* istanbul ignore next */
     const PAGE_TITLES: Record<string, string> = {
-      "/admin/dashboard": "Dashboard",
-      "/admin/settings/brand": "Brand",
-      "/admin/settings/email": "Email & Push",
-      "/admin/settings/users": "Users",
-      "/admin/settings/api-keys": "API & Plugins",
-      "/admin/settings/plugins": "API & Plugins",
-      "/admin/settings/embed": "Website widget",
-      "/admin/settings/native-app": "Native app",
-      "/admin/settings/account": "Account",
-      "/admin/bookings": "Bookings",
-      "/admin/bookings/new": "New Walk-in",
-      "/admin/locations": "Locations",
-      "/admin/tonight": "Tonight",
-      "/admin/waitlist": "Waitlist",
-      "/admin/notifications": "Notifications",
-      "/admin/activity": "Activity",
-      "/admin/login": "Admin Login",
+      "/admin/dashboard": "admin.dashboard.title",
+      "/admin/settings/brand": "admin.settings.brandRoute.title",
+      "/admin/settings/email": "admin.settings.emailRoute.title",
+      "/admin/settings/users": "admin.settings.usersRoute.title",
+      "/admin/settings/api-keys": "admin.settings.apiKeysRoute.title",
+      "/admin/settings/plugins": "admin.settings.apiKeysRoute.title",
+      "/admin/settings/embed": "admin.settings.embed.route.title",
+      "/admin/settings/native-app": "admin.settings.nativeApp.route.title",
+      "/admin/settings/account": "admin.settings.accountRoute.title",
+      "/admin/bookings": "admin.bookings.pageTitle",
+      "/admin/bookings/new": "common.documentTitles.newWalkIn",
+      "/admin/locations": "admin.locations.pageTitle",
+      "/admin/tonight": "admin.tonight.title",
+      "/admin/waitlist": "admin.waitlist.title",
+      "/admin/notifications": "admin.notifications.pageTitle",
+      "/admin/activity": "admin.activity.title",
+      "/admin/login": "admin.login.nativeTitle",
     };
     /* istanbul ignore next */
     const title =
       PAGE_TITLES[pathname] ??
-      (/^\/admin\/bookings\/\d+$/.test(pathname) ? "Booking Detail" : undefined);
+      (/^\/admin\/bookings\/\d+$/.test(pathname) ? "common.documentTitles.bookingDetail" : undefined);
     /* istanbul ignore next */
-    if (title) document.title = `${title} | ${brand.appName}`;
-  }, [pathname, brand.appName]);
+    if (title) document.title = `${t(title)} | ${brand.appName}`;
+  }, [pathname, brand.appName, isAdminRouteActive, t]);
 
   // AuthProvider resolves the session; the layout only reacts to the verdict. A rate-limited
   // /me deliberately does not reach "unauthenticated", so throttling never bounces a

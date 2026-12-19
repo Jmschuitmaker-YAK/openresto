@@ -258,6 +258,12 @@
     }
   },
   "common": {
+    "documentTitles": {
+      "reserveTable": "Reservar una mesa",
+      "restaurantDetails": "Detalles del restaurante",
+      "newWalkIn": "Nueva reserva sin cita",
+      "bookingDetail": "Detalles de la reserva"
+    },
     "actions": {
       "cancel": "Cancelar",
       "close": "Cerrar",

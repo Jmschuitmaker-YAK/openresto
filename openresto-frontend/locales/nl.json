@@ -258,6 +258,12 @@
     }
   },
   "common": {
+    "documentTitles": {
+      "reserveTable": "Reserveer een tafel",
+      "restaurantDetails": "Restaurantgegevens",
+      "newWalkIn": "Nieuwe inloopreservering",
+      "bookingDetail": "Reserveringsdetails"
+    },
     "actions": {
       "cancel": "Annuleren",
       "close": "Sluiten",

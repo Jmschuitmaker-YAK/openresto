@@ -8,10 +8,15 @@ import {
 } from "react";
 import i18n from "@/i18n";
 import { setActiveLocale } from "@/utils/locale";
-import { LOCALE_STORAGE_KEY, resolveLocale, shouldPersistLocale } from "@/utils/resolveLocale";
+import {
+  applyDocumentLocale,
+  LOCALE_STORAGE_KEY,
+  resolveLocale,
+  shouldPersistLocale,
+} from "@/utils/resolveLocale";
 import { StorageService } from "@/services/storage";
 import { useBrand } from "@/context/BrandContext";
-import { DEFAULT_LOCALE, LOCALE_DIRECTIONS, type SupportedLocale } from "@/constants/locales";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/constants/locales";
 
 interface LocaleContextValue {
   locale: SupportedLocale;
@@ -39,11 +44,7 @@ function applyLocale(locale: SupportedLocale): void {
   setActiveLocale(locale);
   i18n.changeLanguage(locale);
 
-  /* istanbul ignore else -- native has no `document`; every test runs under jsdom */
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = LOCALE_DIRECTIONS[locale];
-  }
+  applyDocumentLocale(locale);
 }
 
 /**

@@ -314,6 +314,7 @@ describe("BrandContext", () => {
     it("loads the restaurant's default locale", async () => {
       renderWithBrand(Promise.resolve({ ok: true, json: async () => ({ defaultLocale: "de" }) }));
       await waitFor(() => expect(i18n.loadLanguages).toHaveBeenCalledWith("de"));
+      expect(document.documentElement.lang).toBe("de");
     });
 
     it("still resolves a locale when the brand fetch fails", async () => {

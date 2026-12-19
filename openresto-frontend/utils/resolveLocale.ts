@@ -1,7 +1,12 @@
 import { Platform } from "react-native";
 import { getLocales } from "expo-localization";
 import { StorageService } from "@/services/storage";
-import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from "@/constants/locales";
+import {
+  DEFAULT_LOCALE,
+  isSupportedLocale,
+  LOCALE_DIRECTIONS,
+  type SupportedLocale,
+} from "@/constants/locales";
 
 export const LOCALE_STORAGE_KEY = "openresto.locale";
 
@@ -38,4 +43,13 @@ export function resolveLocale(
   return (
     deviceLocale() ?? (isSupportedLocale(brandDefaultLocale) ? brandDefaultLocale : DEFAULT_LOCALE)
   );
+}
+
+/** Keep web language metadata aligned with the resolved application locale. */
+export function applyDocumentLocale(locale: SupportedLocale): void {
+  /* istanbul ignore else -- native has no document */
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = LOCALE_DIRECTIONS[locale];
+  }
 }

@@ -258,6 +258,12 @@
     }
   },
   "common": {
+    "documentTitles": {
+      "reserveTable": "Tisch reservieren",
+      "restaurantDetails": "Restaurantdetails",
+      "newWalkIn": "Neue Walk-in-Reservierung",
+      "bookingDetail": "Reservierungsdetails"
+    },
     "actions": {
       "cancel": "Abbrechen",
       "close": "Schließen",
