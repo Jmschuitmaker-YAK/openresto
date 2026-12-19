@@ -5,8 +5,9 @@ import type { PropsWithChildren } from "react";
 export default function Root({ children }: PropsWithChildren) {
   // The bundle scripts reach the page only through these nodes; without them it never hydrates.
   const { htmlAttributes, headNodes, bodyAttributes, bodyNodes } = useServerDocumentContext();
+  // The static export does not know the restaurant's runtime language yet.
   return (
-    <html lang="en" {...htmlAttributes}>
+    <html {...htmlAttributes} lang="">
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />

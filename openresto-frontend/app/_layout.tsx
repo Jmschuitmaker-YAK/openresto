@@ -11,6 +11,7 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import "@/utils/loadReanimated";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -53,6 +54,7 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 
 function AppWithTheme() {
   const brand = useBrand();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const segments = useSegments();
   const { colors, isDark, primaryColor } = useAppTheme();
@@ -96,18 +98,22 @@ function AppWithTheme() {
     if (!primarySegment || (primarySegment as string) === "index") {
       setTabTitle();
     } else if (primarySegment === "book" || primarySegment === "embed") {
-      setTabTitle("Reserve a Table");
+      setTabTitle(t("common.documentTitles.reserveTable"));
     } else if (primarySegment === "lookup") {
-      setTabTitle("Find My Booking");
+      setTabTitle(t("lookup.routeTitle"));
     } else if (primarySegment === "booking-confirmation") {
-      setTabTitle("Booking Confirmed");
+      setTabTitle(t("booking.result.routeTitleConfirmed"));
+    } else if (primarySegment === "locations") {
+      setTabTitle(t("restaurant.locationsScreen.routeTitle"));
+    } else if (primarySegment === "waitlist") {
+      setTabTitle(t("booking.waitlistStatus.routeTitle"));
     } else if (primarySegment === "restaurant") {
-      setTabTitle("Restaurant Details");
+      setTabTitle(t("common.documentTitles.restaurantDetails"));
     } else {
       const fallbackTitle = primarySegment.charAt(0).toUpperCase() + primarySegment.slice(1);
       setTabTitle(fallbackTitle);
     }
-  }, [segments, brand.appName, pathname]);
+  }, [segments, brand.appName, pathname, t]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || !("serviceWorker" in navigator)) return;

@@ -6,8 +6,8 @@
  * drift-guard for those; `tests/i18n/parity.test.ts` is.
  *
  * What's left is `loadingMessage`: `LoadingScreen` renders before `/api/brand` resolves, so
- * before any locale is known, and stays hardcoded English on purpose rather than growing a
- * device-locale special case for one string.
+ * before any locale is known. Native keeps the existing English fallback; the initial
+ * web loading screen omits this copy until the restaurant locale is resolved.
  */
 export const DEFAULT_COPY = {
   loadingMessage: "Preparing your table...",

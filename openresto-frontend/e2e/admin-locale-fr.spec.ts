@@ -36,6 +36,8 @@ test.describe("Admin locale (French)", () => {
     // a locale-agnostic "the page loaded" signal the way gotoAdminDashboard's English-only
     // wait does.
     await expect(page.getByTestId("sidebar-identity")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page).toHaveTitle(/^Tableau de bord \| /);
 
     // Sidebar nav renders in French (components/layout/AdminSidebar.tsx). exact: true
     // throughout — getByRole's default name match is a case-insensitive substring, and

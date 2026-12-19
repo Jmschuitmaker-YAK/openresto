@@ -258,6 +258,12 @@
     }
   },
   "common": {
+    "documentTitles": {
+      "reserveTable": "Reserve a Table",
+      "restaurantDetails": "Restaurant Details",
+      "newWalkIn": "New Walk-in",
+      "bookingDetail": "Booking Detail"
+    },
     "actions": {
       "cancel": "Cancel",
       "close": "Close",

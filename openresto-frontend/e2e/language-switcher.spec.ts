@@ -29,6 +29,7 @@ test.describe("Language switcher", () => {
     await expect(page.getByRole("radiogroup")).toBeVisible();
     await page.getByRole("radio", { name: "Français" }).click();
     await expect(page.getByRole("radiogroup")).toBeHidden();
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 
     // Home page: nav chrome and the locations section heading render in French.
     await expect(page.getByRole("link", { name: "Établissements" })).toBeVisible({
@@ -48,6 +49,7 @@ test.describe("Language switcher", () => {
 
     // A fresh document starts in the configured default again.
     await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("link", { name: "Locations" })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("link", { name: "My Bookings" })).toBeVisible();
   });

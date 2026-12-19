@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import LoadingScreen from "@/components/common/LoadingScreen";
 import { Brand } from "@/types";
 import { buildUrl } from "@/api/client";
@@ -6,7 +7,7 @@ import { fetchHighlights, type HighlightDto } from "@/api/highlights";
 import { DEFAULT_BRAND } from "@/context/brandDefaults";
 import { useBrandDocumentEffect } from "@/hooks/useBrandDocumentEffect";
 import i18n from "@/i18n";
-import { resolveLocale } from "@/utils/resolveLocale";
+import { applyDocumentLocale, resolveLocale } from "@/utils/resolveLocale";
 
 const BrandContext = createContext<Brand>(DEFAULT_BRAND);
 const HighlightsContext = createContext<HighlightDto[]>([]);
@@ -56,7 +57,12 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
       .catch(() => undefined)
       // Fetch the locale LocaleProvider is about to apply while the loading screen is still up, so
       // a non-English visitor never sees the page in English first.
-      .then((defaultLocale) => i18n.loadLanguages(resolveLocale(defaultLocale)));
+      .then((defaultLocale) => {
+        const locale = resolveLocale(defaultLocale);
+        // Set metadata before waiting on translation chunks or highlights.
+        applyDocumentLocale(locale);
+        return i18n.loadLanguages(locale);
+      });
     // Fetched behind the loading screen too: the home page lays out around the highlights, so
     // finding out whether there are any after it renders moves everything below them.
     const highlightsLoaded = fetchHighlights().then(setHighlights);
@@ -68,7 +74,12 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
   return (
     <BrandContext.Provider value={brand}>
       <HighlightsContext.Provider value={highlights}>
-        {/* istanbul ignore next */ loading ? <LoadingScreen brand={brand} /> : children}
+        {/* Avoid English loading copy before the web document locale is known. */}
+        {/* istanbul ignore next */ loading ? (
+          <LoadingScreen brand={brand} message={Platform.OS === "web" ? "" : undefined} />
+        ) : (
+          children
+        )}
       </HighlightsContext.Provider>
     </BrandContext.Provider>
   );
