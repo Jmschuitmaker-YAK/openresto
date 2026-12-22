@@ -74,7 +74,7 @@ public sealed class TakeawayPrintTests:IDisposable
  [Fact]public void FullDocument_Replay_Retention_Conflict_NoBooking()
  {
   var d=Fixture();var first=store.EnqueueTakeaway(restaurant,d.Source,d);Assert.True(first.Created);Assert.Equal(first.Job,store.EnqueueTakeaway(restaurant,d.Source,d).Job);Assert.Equal(0,Count("Bookings"));
-  var claim=store.ClaimNext(token).Job!;Assert.Contains("AFHALEN",claim.Text);foreach(string s in new[]{"Tafel 63","WEB #901",d.Customer.Name,d.Customer.Email,d.Customer.Phone,"Stroopwafel","Slagroom","Apart verpakken","Zonder ui","EUR 15,30"})Assert.Contains(s,claim.Text);
+  var claim=store.ClaimNext(token).Job!;Assert.StartsWith("AFHALEN 63 | WEB #901\n",claim.Text);foreach(string s in new[]{d.Customer.Name,d.Customer.Email,d.Customer.Phone,"Stroopwafel","Slagroom","Apart verpakken","Zonder ui","EUR 15,30"})Assert.Contains(s,claim.Text);
   Assert.NotNull(claim.ExpiresAt);Assert.Equal(PrintQueueStore.ResultCode.Accepted,store.Complete(token,claim.Id,claim.Lease,"sent",null));
   Sql("UPDATE PrintJobs SET CompletedAt=1");store.Prune();var replay=store.EnqueueTakeaway(restaurant,d.Source,d);Assert.False(replay.Created);Assert.Equal(first.Job.Id,replay.Job.Id);Assert.Equal("sent",replay.Job.Status);Assert.Null(store.ClaimNext(token).Job);Assert.False(store.QueueReprint(restaurant,claim.Id));
   using(var q=c.CreateCommand()){q.CommandText="SELECT PrintText FROM PrintJobs";Assert.Equal(DBNull.Value,q.ExecuteScalar());}
@@ -119,7 +119,9 @@ public sealed class TakeawayPrintTests:IDisposable
  {
   string path=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../contracts/takeaway-print-v1.fixture.json"));
   var d=System.Text.Json.JsonSerializer.Deserialize<TakeawayDocument>(File.ReadAllText(path),new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
-  string text=TakeawayFormat.Render(d,"Eilanderij fixture","Europe/Amsterdam");foreach(string field in new[]{"AFHALEN","owner@example.invalid","0600000000","WEB #901","Tafel 63","Wisseltaart","Slagroom","Stroopwafel","Zonder ui","EUR 15,30"})Assert.Contains(field,text);
+  string expected=File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!,"takeaway-bar-receipt.fixture.txt")).Replace("\r\n","\n");
+  var sample=d with {Customer=d.Customer with {Name="Jan de Vries",Email="jan@example.invalid"}};
+  Assert.Equal(expected,TakeawayFormat.Render(sample,"De Eilanderij","Europe/Amsterdam"));
   var huge=Fixture() with {Items=Enumerable.Range(0,40).Select(_=>new TakeawayItem(new string('A',200),1,1,Enumerable.Range(0,40).Select(_=>new TakeawayModifier(new string('B',100),0)).ToList(),new string('C',200))).ToList(),TotalCents=40};
   Assert.Throws<ArgumentException>(()=>store.EnqueueTakeaway(restaurant,huge.Source,huge));Assert.Equal(0,Count("PrintJobs"));
  }

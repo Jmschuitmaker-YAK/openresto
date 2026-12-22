@@ -228,11 +228,27 @@ func run(ctx context.Context, a *agent) {
 }
 
 func main() {
-	if len(os.Args) == 3 && os.Args[1] == "--preview" {
-		if err := previewCommand(os.Stdout, os.Args[2]); err != nil { log.Fatal(err) }
+	const usage = "usage: openresto-print-agent CONFIG.json | --preview 58|80 [RECEIPT.txt]"
+	if len(os.Args) > 1 && os.Args[1] == "--preview" {
+		if len(os.Args) < 3 || len(os.Args) > 4 {
+			log.Fatal(usage)
+		}
+		var receiptText []string
+		if len(os.Args) == 4 {
+			b, err := os.ReadFile(os.Args[3])
+			if err != nil {
+				log.Fatal("could not read preview receipt")
+			}
+			receiptText = []string{string(b)}
+		}
+		if err := previewCommand(os.Stdout, os.Args[2], receiptText...); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
-	if len(os.Args) != 2 { log.Fatal("usage: openresto-print-agent CONFIG.json | --preview 58|80") }
+	if len(os.Args) != 2 {
+		log.Fatal(usage)
+	}
 	b, err := os.ReadFile(os.Args[1])
 	if err != nil { log.Fatal("could not read configuration") }
 	var c config

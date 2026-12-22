@@ -61,18 +61,21 @@ public static class TakeawayFormat
         string Money(long n)=>"EUR "+(n/100m).ToString("0.00",CultureInfo.InvariantCulture).Replace('.',',');
         string Local(string s)=>TimeZoneInfo.ConvertTime(Date(s),TimeZoneInfo.FindSystemTimeZoneById(timezone)).ToString("dd-MM-yyyy HH:mm",CultureInfo.InvariantCulture);
         var s=new StringBuilder();
-        s.AppendLine("AFHALEN").AppendLine(restaurant).AppendLine(Local(d.Pickup)).AppendLine($"Tafel {d.Table} | WEB #{d.OrderId}")
-            .AppendLine("Besteld: "+Local(d.CreatedAt)).AppendLine("Naam: "+d.Customer.Name)
+        s.AppendLine($"AFHALEN {d.Table} | WEB #{d.OrderId}")
+            .AppendLine(restaurant).AppendLine()
+            .AppendLine(Local(d.Pickup)).AppendLine(d.Customer.Name).AppendLine()
+            .AppendLine("Besteld: "+Local(d.CreatedAt))
             .AppendLine("E-mail: "+d.Customer.Email).AppendLine("Telefoon: "+d.Customer.Phone).AppendLine(new string('-',42));
-        foreach(TakeawayItem i in d.Items)
+        for (int index = 0; index < d.Items.Count; index++)
         {
+            if (index > 0) s.AppendLine();
+            TakeawayItem i = d.Items[index];
             long unit=Math.Max(0L,i.BaseCents+i.Modifiers.Sum(m=>(long)m.PriceCents));
             s.AppendLine($"[ ] {i.Quantity} x {i.Name}  {Money(unit*i.Quantity)}");
             foreach(TakeawayModifier m in i.Modifiers) s.AppendLine($"    {m.Name} ({(m.PriceCents>=0?"+":"-")}{Money(Math.Abs((long)m.PriceCents))})");
             if(i.Note.Length>0)s.AppendLine("    Opmerking: "+i.Note);
         }
-        s.AppendLine(new string('-',42)).AppendLine("TOTAAL: "+Money(d.TotalCents)).AppendLine("ONBETAALD - betalen bij afhalen")
-            .AppendLine("Eventuele inwonerskorting bij afrekenen.").AppendLine("[ ] Alles ingepakt");
+        s.AppendLine(new string('-',42)).AppendLine("TOTAAL: "+Money(d.TotalCents));
         string text=s.ToString().Replace("\r\n","\n");
         if(Encoding.UTF8.GetByteCount(text)>16384)throw new ArgumentException("PRINT_DOCUMENT_TOO_LARGE");
         return text;

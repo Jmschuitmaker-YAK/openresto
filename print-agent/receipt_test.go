@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 )
@@ -58,6 +59,55 @@ func TestWeekdayBeforeDateIsEmphasized(t *testing.T) {
 		}
 		if lines[4].Text != "04-12-2026 18:30" || !lines[4].Bold {
 			t.Fatalf("date not preserved: %+v", lines[4])
+		}
+	}
+}
+
+func TestTakeawayLayoutEmphasisAndWrapping(t *testing.T) {
+	fixture, err := os.ReadFile("../contracts/takeaway-bar-receipt.fixture.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sample := string(fixture)
+	const longName = "Jan Alexander van der Vries-van Zandbergen " +
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	for _, mm := range []int{58, 80} {
+		p := printer{PaperWidthMM: mm}
+		lines := layout(strings.Replace(sample, "Jan de Vries", longName, 1), p)
+		if lines[0] != (receiptLine{Text: "AFHALEN 63 | WEB #901", Bold: true, Height: 2, Width: 1}) {
+			t.Fatalf("wrong heading on %d mm: %+v", mm, lines[0])
+		}
+		end := 3
+		var text strings.Builder
+		for lines[end].Text != "" {
+			line := lines[end]
+			if !line.Bold || line.Height != 2 || line.Width != 2 {
+				t.Fatalf("wrong pickup/name styling on %d mm: %+v", mm, line)
+			}
+			text.WriteString(line.Text)
+			end++
+		}
+		if want := strings.ReplaceAll("01-12-2026 18:00"+longName, " ", ""); strings.ReplaceAll(text.String(), " ", "") != want {
+			t.Fatalf("wrapped pickup/name lost characters: %q", text.String())
+		}
+		for _, line := range lines {
+			if len(line.Text)*line.Width > columns(p) {
+				t.Fatalf("overflow on %d mm: %+v", mm, line)
+			}
+		}
+		if mm == 80 {
+			data := receipt(sample, p)
+			doubleSize := []byte{0x1b, 0x45, 1, 0x1d, 0x21, 0x11}
+			for _, value := range []string{"01-12-2026 18:00", "Jan de Vries"} {
+				if !bytes.Contains(data, append(append([]byte(nil), doubleSize...), value...)) {
+					t.Fatalf("double-size ESC/POS command missing for %q", value)
+				}
+			}
+			for _, value := range []string{"    Stroopwafel (-EUR 2,50)", "    Slagroom (+EUR 0,90)", "TOTAAL: EUR 15,30"} {
+				if !bytes.Contains(data, []byte(value+"\n")) {
+					t.Fatalf("missing receipt text %q", value)
+				}
+			}
 		}
 	}
 }
