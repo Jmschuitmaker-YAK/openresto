@@ -99,3 +99,24 @@ acknowledgement can omit the sound. Two 100 ms pulses, spaced about 650 ms
 apart, use an independent bounded connection to the same printer. A buzzer
 failure leaves the receipt bytes, job result and reconciliation unchanged.
 Drain existing jobs with the options off before enabling the notification.
+
+### Takeaway BAR receipts
+
+New takeaway BAR receipts begin with `AFHALEN <table> | WEB #<order>` in
+bold double height. Pickup and customer name use bold double height and double
+width. They wrap at half the normal column count, including the pickup
+date/time on 58 mm paper. The receipt ends at the total. Packing boxes remain
+beside individual items.
+
+From the repository root, render the approved synthetic fixture with the agent:
+
+```sh
+cd print-agent
+go run . --preview 80 ../contracts/takeaway-bar-receipt.fixture.txt > takeaway-bar-80.html
+go run . --preview 58 ../contracts/takeaway-bar-receipt.fixture.txt > takeaway-bar-58.html
+```
+
+New formatting applies as jobs are created. Previously queued text stays
+readable with the updated agent. For an approved rollout, update the agent before
+the backend so the new name emphasis is available when the first redesigned
+receipt arrives. An agent rollback can still print the new plain-text receipt.

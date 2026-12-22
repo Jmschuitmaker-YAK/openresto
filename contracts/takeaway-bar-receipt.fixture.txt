@@ -1,0 +1,19 @@
+AFHALEN 63 | WEB #901
+De Eilanderij
+
+01-12-2026 18:00
+Jan de Vries
+
+Besteld: 30-11-2026 18:00
+E-mail: jan@example.invalid
+Telefoon: 0600000000
+------------------------------------------
+[ ] 2 x Wisseltaart  EUR 5,30
+    Stroopwafel (-EUR 2,50)
+    Slagroom (+EUR 0,90)
+    Opmerking: Apart verpakken
+
+[ ] 1 x Pizza  EUR 10,00
+    Opmerking: Zonder ui
+------------------------------------------
+TOTAAL: EUR 15,30

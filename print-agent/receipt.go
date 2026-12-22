@@ -22,6 +22,7 @@ type receiptLine struct {
 	Height, Width int
 }
 
+var takeawayHeading = regexp.MustCompile(`^AFHALEN [0-9]+ \| WEB #[0-9]+$`)
 var dateLine = regexp.MustCompile(`^[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}$`)
 var weekdayLine = regexp.MustCompile(`^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY|MAANDAG|DINSDAG|WOENSDAG|DONDERDAG|VRIJDAG|ZATERDAG|ZONDAG|MONTAG|DIENSTAG|MITTWOCH|DONNERSTAG|FREITAG|SAMSTAG|SONNTAG|LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|DIMANCHE|LUNES|MARTES|MIERCOLES|JUEVES|VIERNES|SABADO|DOMINGO)$`)
 var guestLine = regexp.MustCompile(`^(Gasten|Guests|Convives|Gaeste|Personas): [0-9]+$`)
@@ -62,10 +63,15 @@ func layout(text string, p printer) []receiptLine {
 	// The API sends the heading first, then the restaurant and a separator.
 	// Reprints have an additional heading. Never interpret text as commands.
 	reprint := len(lines) > 0 && (lines[0] == "HERDRUK" || lines[0] == "REPRINT" || lines[0] == "REIMPRESSION" || lines[0] == "NACHDRUCK" || lines[0] == "REIMPRESION")
+	// Only the new BAR layout places pickup and customer directly after this header block.
+	takeaway := len(lines) >= 6 && takeawayHeading.MatchString(lines[0]) &&
+		lines[2] == "" && dateLine.MatchString(lines[3]) && lines[5] == ""
 	for i, s := range lines {
 		line := receiptLine{Bold:false, Height:1, Width:1}
 		weekday := i+1 < len(lines) && weekdayLine.MatchString(s) && dateLine.MatchString(lines[i+1])
-		if s != "" && strings.Trim(s, "-") == "" {
+		if takeaway && (i == 3 || i == 4) {
+			line.Bold, line.Height, line.Width = true, 2, 2
+		} else if s != "" && strings.Trim(s, "-") == "" {
 			s = strings.Repeat("-", n)
 		} else if i == 0 || (reprint && i == 1) || weekday || dateLine.MatchString(s) || guestLine.MatchString(s) {
 			line.Bold, line.Height = true, 2
@@ -100,7 +106,7 @@ func receipt(text string, p printer) []byte {
 }
 
 // Offline preview uses the same layout as the printer, no config/token/network.
-func previewCommand(w io.Writer, width string) error {
+func previewCommand(w io.Writer, width string, receiptText ...string) error {
 	p := printer{PaperWidthMM:80}
 	switch width {
 	case "58": p.PaperWidthMM = 58
@@ -108,6 +114,9 @@ func previewCommand(w io.Writer, width string) error {
 	default: return fmt.Errorf("preview width must be 58 or 80")
 	}
 	const sample = "NIEUWE RESERVERING\nVoorbeeldrestaurant\n--------------------------------\nWOENSDAG\n25-11-2026 19:00\nGasten: 4\nNaam: Voorbeeld Gast\nReferentie: TEST1234\nOpmerking: Een lange opmerking voor de keuken, graag een rustige tafel bij het raam."
+	if len(receiptText) > 0 {
+		return writePreview(w, receiptText[0], p)
+	}
 	return writePreview(w,sample,p)
 }
 
