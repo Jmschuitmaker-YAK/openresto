@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -109,5 +110,21 @@ func TestTakeawayLayoutEmphasisAndWrapping(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestReservationLayoutKeepsExistingEmphasis(t *testing.T) {
+	const text = "NIEUWE RESERVERING\nDe Eilanderij\n---\nDINSDAG\n01-12-2026 18:00\nGasten: 4\nNaam: Jan de Vries"
+	want := []receiptLine{
+		{Text: "NIEUWE RESERVERING", Bold: true, Height: 2, Width: 1},
+		{Text: "De Eilanderij", Height: 1, Width: 1},
+		{Text: strings.Repeat("-", 42), Height: 1, Width: 1},
+		{Text: "DINSDAG", Bold: true, Height: 2, Width: 1},
+		{Text: "01-12-2026 18:00", Bold: true, Height: 2, Width: 2},
+		{Text: "Gasten: 4", Bold: true, Height: 2, Width: 2},
+		{Text: "Naam: Jan de Vries", Height: 1, Width: 1},
+	}
+	if got := layout(text, printer{PaperWidthMM: 80}); !slices.Equal(got, want) {
+		t.Fatalf("reservation layout changed: %+v", got)
 	}
 }
